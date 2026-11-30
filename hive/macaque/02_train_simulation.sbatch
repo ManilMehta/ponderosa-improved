@@ -16,6 +16,8 @@ PEDSIM_DIR=${PEDSIM_DIR:?set PEDSIM_DIR=/path/to/ped-sim directory}
 export HAPIBD_JAR=${HAPIBD_JAR:?set HAPIBD_JAR=/path/to/hap-ibd.jar}
 W=$PWD/macaque_work
 export MACAQUE_PLINK_MAP=$W/rheMac10.plink.map
+export SWITCH_PER_MB=${SWITCH_PER_MB:-0}     # phasing switch errors per Mb added to simulated genomes
+echo "switch errors added to simulated genomes: ${SWITCH_PER_MB}/Mb"
 module load java 2>/dev/null || module load openjdk 2>/dev/null || true
 source venv/bin/activate
 cat > $W/sim_macaque.yaml <<YAML
