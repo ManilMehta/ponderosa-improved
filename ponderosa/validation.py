@@ -123,11 +123,22 @@ def load_king_kin0(
         df["king_id1"] = [combine_fid_iid(fid, iid, fid_iid_sep) for fid, iid in zip(df[columns.fid1], df[columns.id1])]
         df["king_id2"] = [combine_fid_iid(fid, iid, fid_iid_sep) for fid, iid in zip(df[columns.fid2], df[columns.id2])]
     df["pair_key"] = [normalized_pair_key(id1, id2) for id1, id2 in zip(df["king_id1"], df["king_id2"])]
+    # The other ID spelling (IID alone / FID_IID), so a pair matches PONDEROSA IDs written either way
+    df["pair_key_iid"] = [normalized_pair_key(str(a), str(b)) for a, b in zip(df[columns.id1], df[columns.id2])]
+    df["pair_key_fid_iid"] = [normalized_pair_key(combine_fid_iid(f1, a, fid_iid_sep), combine_fid_iid(f2, b, fid_iid_sep))
+                              for f1, a, f2, b in zip(df[columns.fid1], df[columns.id1], df[columns.fid2], df[columns.id2])]
     return df
 
 
 def _king_lookup(king_df: pd.DataFrame) -> Dict[PairKey, pd.Series]:
-    return {row["pair_key"]: row for _, row in king_df.iterrows()}
+    """Index KING rows by pair key; also by the IID-only and FID_IID spellings when present."""
+    lookup: Dict[PairKey, pd.Series] = {}
+    for _, row in king_df.iterrows():
+        for col in ("pair_key_iid", "pair_key_fid_iid"):
+            if col in king_df.columns:
+                lookup.setdefault(row[col], row)
+        lookup[row["pair_key"]] = row      # the requested spelling wins
+    return lookup
 
 
 def compare_predictions_to_king(
