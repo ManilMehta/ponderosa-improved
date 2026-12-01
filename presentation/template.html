@@ -159,7 +159,7 @@ tr.hl td { background: rgba(240,110,97,.08); }
     <section id="title"><div class="inner">
       <p class="eyebrow">Henn Lab · UC Davis · <span id="built"></span></p>
       <h1>PONDEROSA</h1>
-      <p class="lede">Relationship inference from shared DNA, tested on three cohorts: a South African cohort (SacMEGA), the 1000 Genomes Project, and a colony of 138 rhesus macaques.</p>
+      <p class="lede">Relationship inference from shared DNA, tested on three datasets: SacMEGA, the 1000 Genomes Project, and a colony of 138 rhesus macaques.</p>
       <div class="tags"><span class="tag">SacMEGA · 839 people</span><span class="tag">1000 Genomes · 2,504 people</span><span class="tag">Rhesus macaques · 138 animals</span><span class="tag">one command per dataset</span></div>
     </div></section>
 
@@ -667,7 +667,7 @@ function initTerminal() {
 
 function initSac() {
   const S = DATA.sacmega, o = S.original.agreement, d = S.dedup.agreement;
-  $("#sac-lede").textContent = `839 people from a South African cohort, no recorded parents, simulation-trained classifier. The July run reported ${o.n} close relatives, 184 of them "full siblings". KING showed 153 of those were the same DNA under different IDs: a control sample repeated 16 times (120 pairs) and 12 duplicated samples (33 pairs). With the 28 extra copies removed, every remaining call agrees with KING.`;
+  $("#sac-lede").textContent = `839 people in SacMEGA, no recorded parents, simulation-trained classifier. The July run reported ${o.n} close relatives, 184 of them "full siblings". KING showed 153 of those were the same DNA under different IDs: a control sample repeated 16 times (120 pairs) and 12 duplicated samples (33 pairs). With the 28 extra copies removed, every remaining call agrees with KING.`;
   stats($("#sac-stats"), [
     ["samples", "839 → 811", "28 duplicate copies removed"],
     ["close-relative calls", `${o.n} → ${d.n}`, "153 false sibling pairs gone"],
