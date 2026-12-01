@@ -1,0 +1,17 @@
+{
+  "_source": "HIVE terminal output 2026-11-30 23:47 (MACAQUE_140/outputs after retraining with 0.2 switch errors/Mb); aggregate counts only",
+  "table": {"2nd|3rd": 2, "FS|Dup/MZ": 1, "FS|FS": 2, "FS|PO": 2, "GP|2nd": 33, "GP|3rd": 28, "GP|UN": 27,
+            "GPAV|2nd": 5, "GPAV|3rd": 1, "GPAV|UN": 1, "MGP|2nd": 18, "MGP|3rd": 7, "MGP|UN": 14,
+            "PO|2nd": 3, "PO|3rd": 1, "PO|PO": 4},
+  "recall": {"cols": ["3rd", "4th", "FS", "GP", "GPAV", "MGP", "PO", "not_found"],
+             "table": {"2nd": {"3rd": 37, "4th": 20, "FS": 0, "GP": 33, "GPAV": 5, "MGP": 18, "PO": 3, "not_found": 10},
+                       "Dup/MZ": {"3rd": 0, "4th": 0, "FS": 1, "GP": 0, "GPAV": 0, "MGP": 0, "PO": 0, "not_found": 0},
+                       "FS": {"3rd": 0, "4th": 0, "FS": 2, "GP": 0, "GPAV": 0, "MGP": 0, "PO": 0, "not_found": 0},
+                       "PO": {"3rd": 1, "4th": 0, "FS": 2, "GP": 0, "GPAV": 0, "MGP": 0, "PO": 4, "not_found": 5}},
+             "found": 64, "total": 140},
+  "median_by_king": {"cols": ["segments", "avg segment cM", "IBD2 cM", "total IBD cM"],
+                     "rows": {"PO": [116.5, 11.0, 96.6, 1267.6], "FS": [101.5, 9.4, 297.6, 965.6], "2nd": [70.0, 10.5, 16.6, 685.5],
+                              "3rd": [56.0, 10.8, 14.5, 592.7], "UN": [56.5, 11.5, 35.9, 612.6]}},
+  "cutoffs": {"total_ibd": [[0, 136, 56], [500, 131, 55], [600, 80, 38], [700, 47, 25], [800, 23, 14], [900, 11, 8]],
+              "seglen": [[0, 149, 64], [8, 143, 58], [9, 130, 50], [10, 105, 39], [12, 33, 8]]}
+}

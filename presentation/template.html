@@ -34,6 +34,7 @@ main { height: 100vh; overflow-y: auto; scroll-behavior: smooth;
   background: radial-gradient(circle at top left, rgba(121,189,143,.07), transparent 28%), radial-gradient(circle at 90% 10%, rgba(212,154,95,.07), transparent 24%), var(--paper); }
 section { min-height: 100vh; padding: 44px 48px 64px; display: flex; border-bottom: 1px solid rgba(48,56,47,.5); }
 .inner { width: min(1120px, 100%); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.inner > * { flex-shrink: 0; }
 .eyebrow { margin: 0; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink-faint); }
 h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(3.4rem, 8vw, 6.2rem); line-height: .94; letter-spacing: -.04em; }
 h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 2.8rem); letter-spacing: -.02em; line-height: 1.08; }
@@ -616,17 +617,35 @@ function initMac() {
     ["map length", `${M.map.raw_cM} → ${fmt(M.map.scaled_cM)} cM`, "rescaled to pedigree estimates"],
     ...(M.v1.recall ? [["KING relatives found · first run", pct(M.v1.recall.found, M.v1.recall.total), `${M.v1.recall.found} of ${M.v1.recall.total} at the right degree`]] : []),
     ["agree with KING · first run", pct(v1.agree, v1.n), `${v1.agree} of ${v1.n} close calls`],
-    v2 ? ["agree with KING · switch errors", pct(v2.agree, v2.n), `${v2.agree} of ${v2.n} close calls (rate ${M.switch_rate}/Mb)`] : ["retrained run", "pending", M.switch_rate != null ? `rate calibrated: ${M.switch_rate}/Mb` : "calibrated switch errors"],
+    ...(v2 && M.v2.recall ? [["KING relatives found · retrained", pct(M.v2.recall.found, M.v2.recall.total), `${M.v2.recall.found} of ${M.v2.recall.total} at the right degree`]] : []),
+    v2 ? ["agree with KING · retrained", pct(v2.agree, v2.n), `${v2.agree} of ${v2.n} close calls (${M.switch_rate} switch errors/Mb)`] : ["retrained run", "pending", M.switch_rate != null ? `rate calibrated: ${M.switch_rate}/Mb` : "calibrated switch errors"],
   ]);
   const left = el("div", {}, el("h3", {}, "First run vs KING"), tableFrom(v1.table), el("p", { class: "footnote", style: "margin-top:6px" }, "Three KING parent–offspring pairs were called aunt/uncle: the classifier saw less IBD than it was trained on, the signature of phasing errors."),
     ...(M.v1.recall ? [el("h3", { style: "margin-top:14px" }, "Where KING's relatives went"), recallTable(M.v1.recall),
       el("p", { class: "footnote", style: "margin-top:6px" }, "Most KING 2nd-degree pairs were called 3rd or 4th degree: fragmented IBD makes relatives look more distant. Part of KING's 2nd-degree excess may also be background relatedness in a closed colony, which inflates KING kinship.")] : []));
-  const right = v2 ? el("div", {}, el("h3", {}, `Retrained with ${M.switch_rate} switch errors / Mb`), tableFrom(v2.table)) :
+  const right = v2 ? el("div", {}, el("h3", {}, `Retrained with ${M.switch_rate} switch errors / Mb`), tableFrom(v2.table),
+      ...(M.v2.recall ? [el("h3", { style: "margin-top:14px" }, "Where KING's relatives went"), recallTable(M.v2.recall)] : [])) :
     el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Retrained run pending. "), M.switch_rate != null ? `Calibration done: ${M.switch_rate} switch errors per Mb makes simulated parent–offspring pairs look like the real KING ones (more, shorter segments). Retraining with that rate and rerunning PONDEROSA fills this panel in.` : "The calibration job measures the switch-error rate from KING parent–offspring pairs; retraining and the rerun fill this panel in.");
   host.append(el("div", { class: "two" }, left, right));
+  if (v2) {
+    const v1r = M.v1.recall, v2r = M.v2.recall;
+    host.append(el("div", { class: "cards" },
+      el("div", { class: "card" }, el("b", {}, "Recall up four-fold"), el("p", {}, `Training on realistically noisy genomes fixed the main failure: KING's relatives found at the right degree went from ${v1r ? v1r.found : "–"} to ${v2r ? v2r.found : "–"} of ${v2r ? v2r.total : 140} (parent–offspring 1 → 6 of 12; 2nd degree 14 → 56 of 126).`)),
+      el("div", { class: "card" }, el("b", {}, "…but many new calls KING rejects"), el("p", {}, `Close calls rose from ${v1.n} to ${v2.n}; ${v2.n - v2.agree} disagree with KING, mostly grandparent calls on pairs KING says are unrelated (42) or 3rd degree (39).`)),
+      el("div", { class: "card" }, el("b", {}, "No simple filter separates them"), el("p", {}, "The disputed pairs share as much IBD as KING's real 2nd-degree pairs (median 613 vs 685 cM) in segments of the same length (11.5 vs 10.5 cM). So either the imputed data creates long false IBD, or KING under-estimates kinship in this colony. KING alone cannot settle it.")),
+      el("div", { class: "card" }, el("b", {}, "Next: the colony pedigree"), el("p", {}, "The CNPRC breeding records would give a real truth set. Checking whether the disputed pairs cluster on a few animals (as one low-quality sample did in SacMEGA) is the next diagnostic."))));
+    if (M.v2_diag) {
+      const D = M.v2_diag, t = el("table", {}, el("tr", {}, el("th", {}, "KING says"), ...D.median_by_king.cols.map(c => el("th", { class: "num" }, c))));
+      Object.entries(D.median_by_king.rows).forEach(([k, r]) => t.append(el("tr", {}, el("td", {}, k), ...r.map(v => el("td", { class: "num" }, fmt(v))))));
+      const ct = (rows, label) => { const x = el("table", {}, el("tr", {}, el("th", {}, label), el("th", { class: "num" }, "calls kept"), el("th", { class: "num" }, "KING agrees"), el("th", { class: "num" }, "precision")));
+        rows.forEach(([c, k, a]) => x.append(el("tr", {}, el("td", {}, c + " cM"), el("td", { class: "num" }, k), el("td", { class: "num" }, a), el("td", { class: "num" }, pct(a, k))))); return x; };
+      host.append(el("details", {}, el("summary", { class: "muted", style: "cursor:pointer" }, "Diagnostics: medians of PONDEROSA's close calls by KING verdict, and filters that were tried"),
+        el("div", { class: "two", style: "margin-top:10px" }, t, el("div", {}, ct(D.cutoffs.total_ibd, "min total IBD (2nd-degree calls)"), el("div", { style: "height:10px" }), ct(D.cutoffs.seglen, "min avg segment length")))));
+    }
+  }
   if (M.calibration && M.calibration.length) host.append(el("details", {}, el("summary", { class: "muted", style: "cursor:pointer" }, "Switch-error calibration log"), el("div", { class: "tree" }, M.calibration.join("\n"))));
-  const edges = (M.v2 || M.v1).edges;
-  if (edges && edges.length) { host.append(el("h3", {}, "Close-relative calls vs KING (editable)")); relGraph(host.appendChild(el("div")), edges); }
+  const useV2 = M.v2 && M.v2.edges && M.v2.edges.length, edges = useV2 ? M.v2.edges : M.v1.edges;
+  if (edges && edges.length) { host.append(el("h3", {}, `Close-relative calls vs KING${useV2 ? "" : ", first run"} (editable)`)); relGraph(host.appendChild(el("div")), edges); }
 }
 
 function initAccuracy() {
@@ -660,7 +679,8 @@ function initTakeaways() {
     ["Check the samples first", "SacMEGA's apparent errors were 154 pairs of duplicated DNA. Duplicate QC and KING cross-checks belong at the start of every run."],
     ["Calls are right once inputs are clean", "After deduplication every SacMEGA close-relative call agreed with KING, and 97% of KING's close relatives were found."],
     ["Maps must be on the right scale", "An LD-based macaque map ~8× too short hid almost all real IBD (1,841 vs 134,053 segments). Rescale LD maps to a pedigree-based length."],
-    ["Train on data that looks like yours", "Simulated families are perfectly phased; imputed data are not. Matching phasing error in training is what transfers the classifier to real animals."],
+    ["Train on data that looks like yours", "Simulated families are perfectly phased; imputed data are not. Adding calibrated phasing errors to the simulations raised macaque recall four-fold (16 → 64 of 140 KING relatives)."],
+    ["A new species needs its own truth set", "In the macaques, PONDEROSA and KING disagree on ~80 pairs that look genuinely related by IBD. Resolving that needs the colony pedigree, not another filter."],
     ["Degree from KING, type from PONDEROSA", "KING is robust for degree; PONDEROSA adds the specific relationship (aunt vs half-sister vs grandparent) and whole family trees."],
     ["One command per dataset", "ponderosa run checks inputs and submits the full pipeline; species: macaque adapts it to non-human genomes."],
   ];

@@ -204,7 +204,7 @@ def king_recall(counts_path):
             break
         parts = l.split()
         rows[parts[0]] = dict(zip(cols, map(int, parts[1:])))
-    deg = {"PO": "1st", "FS": "1st", "AV": "2nd", "PHS": "2nd", "MHS": "2nd", "PGP": "2nd", "MGP": "2nd", "GP": "2nd", "HS": "2nd"}
+    deg = {"PO": "1st", "FS": "1st", "AV": "2nd", "PHS": "2nd", "MHS": "2nd", "PGP": "2nd", "MGP": "2nd", "GP": "2nd", "GPAV": "2nd", "HS": "2nd"}
     kdeg = {"PO": "1st", "FS": "1st", "2nd": "2nd"}
     found = sum(n for k, r in rows.items() if k in kdeg for c, n in r.items() if deg.get(c) == kdeg[k])
     total = sum(sum(r.values()) for k, r in rows.items() if k in kdeg)
@@ -246,6 +246,16 @@ def macaque(export: Path | None) -> dict:
         out["trees"] = pedigree_examples(first(d / "outputs", "*pedigrees.json"))
     elif v1 is not None:
         out["trees"] = pedigree_examples(first(d / "outputs_v1_no_switch_errors", "*pedigrees.json"))
+    summ = HERE / "macaque_v2_summary.json"
+    if out["v2"] is None and summ.exists():
+        j = json.loads(summ.read_text())
+        t = j["table"]
+        agree = sum(v for k, v in t.items() if KING_DEGREE.get(k.split("|")[1]) == CALL_DEGREE.get(k.split("|")[0]))
+        out["v2"] = {"edges": [], "agreement": {"n": sum(t.values()), "agree": agree, "table": t}, "table": t,
+                     "recall": j["recall"], "from_summary": True}
+        out["v2_diag"] = {"median_by_king": j["median_by_king"], "cutoffs": j["cutoffs"]}
+        if out["v1"].get("recall") is None:
+            out["v1"]["recall"] = king_recall(d / "run_info" / "king_close_recall.txt")
     sr = d / "run_info" / "switch_rate.txt"
     if sr.exists():
         out["switch_rate"] = float(sr.read_text().split()[0])
