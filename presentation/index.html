@@ -265,6 +265,14 @@ tr.hl td { background: rgba(240,110,97,.08); }
       <div id="mac-diag"></div>
     </div></section>
 
+    <section id="macnew"><div class="inner">
+      <p class="eyebrow">Macaques · new data</p>
+      <h2>Sexes and birth dates arrived: first checks on run 2's calls</h2>
+      <p class="lede">The colony sheet gives sex and date of birth for 140 animals, including all 117 that share IBD with another animal (92 female, 48 male). Before any rerun, it already lets us check PONDEROSA's and KING's calls for plausibility.</p>
+      <div class="cards" id="macnew-cards"></div>
+      <div id="macnew-table"></div>
+    </div></section>
+
     <section id="macgraph"><div class="inner">
       <p class="eyebrow">Macaques · relationship network</p>
       <h2 id="macgraph-title">Close-relative calls vs KING</h2>
@@ -569,7 +577,7 @@ function tableFrom(obj) {
 }
 
 // ------------------------------------------------------------------ sections
-const SECTIONS = [["title", "Title"], ["what", "What it is"], ["pipeline", "Pipeline"], ["command", "One command"], ["sacmega", "SacMEGA"], ["sacgraph", "SacMEGA network"], ["kg", "1000 Genomes"], ["macaque", "Macaques"], ["macruns", "Three runs"], ["macresults", "Run 2 vs run 3"], ["machyp", "Hypotheses"], ["macconcl", "Conclusion"], ["macgraph", "Macaque network"], ["pedigree", "Pedigree viewer"], ["nonhuman", "Non-human data"], ["accuracy", "Accuracy"], ["takeaways", "Takeaways"]];
+const SECTIONS = [["title", "Title"], ["what", "What it is"], ["pipeline", "Pipeline"], ["command", "One command"], ["sacmega", "SacMEGA"], ["sacgraph", "SacMEGA network"], ["kg", "1000 Genomes"], ["macaque", "Macaques"], ["macruns", "Three runs"], ["macresults", "Run 2 vs run 3"], ["machyp", "Hypotheses"], ["macconcl", "Conclusion"], ["macnew", "New: sex & age"], ["macgraph", "Macaque network"], ["pedigree", "Pedigree viewer"], ["nonhuman", "Non-human data"], ["accuracy", "Accuracy"], ["takeaways", "Takeaways"]];
 
 let CUR = 0;
 function go(i) { const ids = SECTIONS.map(x => x[0]); CUR = Math.max(0, Math.min(ids.length - 1, i)); $("#" + ids[CUR]).scrollIntoView({ behavior: "smooth" }); }
@@ -847,6 +855,21 @@ function initMacRuns() {
     el("p", {}, "That leaves two explanations we cannot tell apart from the genetic data alone: KING under-estimates kinship in this colony (its robust estimator was built for human population structure, and these animals may have mixed Indian/Chinese ancestry), or the imputed genotypes create long false IBD between some animals. The colony pedigree decides between them, which is why the pedigree viewer can load it."));
 }
 
+function initMacNew() {
+  const C = [
+    ["\"Aunt/uncle\" calls between same-age animals", "Three of run 2's 2nd-degree calls are between animals born within about a month of each other. Aunt and niece born in the same season is unlikely; paternal half-siblings (one breeding male, several infants a season) are the common case. Ages let PONDEROSA tell them apart."],
+    ["KING's parent–offspring pairs fit", "All four KING parent–offspring pairs that PONDEROSA called close have age gaps of 5 to 10 years, consistent with a parent and offspring."],
+    ["One duplicate or twin pair", "41251 and 41252 are genetically identical (KING kinship 0.499), both female, born the same day. Either rare identical twins or one animal sampled twice: worth checking with the colony."],
+    ["Next: run 4", "Sexes go into the FAM file and birth dates into ages.txt (hive/macaque/05_add_sex_age.py; originals untouched). A 5-minute rerun, no retraining: fewer equally likely trees, and half-sibling vs aunt/uncle vs grandparent resolved by age."],
+  ];
+  $("#macnew-cards").append(...C.map(([t, d]) => el("div", { class: "card" }, el("b", {}, t), el("p", {}, d))));
+  const rows = [["42272", "42384", "AV", "2nd", "0.1", "M, M"], ["33669", "33915", "AV", "2nd", "0.1", "F, F"], ["37085", "37652", "AV", "2nd", "0.2", "F, F"],
+    ["33899", "42946", "PO", "PO", "10.2", "F, F"], ["32924", "37085", "AV", "PO", "5.0", "F, F"], ["32977", "37345", "AV", "PO", "5.1", "M, M"], ["32977", "37452", "AV", "PO", "5.1", "M, M"], ["41251", "41252", "FS", "Dup/MZ", "0.0", "F, F"]];
+  const t = el("table", {}, el("tr", {}, el("th", {}, "animals"), el("th", {}, "run 2 call"), el("th", {}, "KING"), el("th", { class: "num" }, "age gap (years)"), el("th", {}, "sexes")));
+  rows.forEach(([a, b, c, k, g, x]) => t.append(el("tr", {}, el("td", { class: "mono" }, `${a} – ${b}`), el("td", {}, c), el("td", {}, k), el("td", { class: "num" }, g), el("td", {}, x))));
+  $("#macnew-table").append(el("h3", {}, "The pairs behind these checks"), t);
+}
+
 // ------------------------------------------------------------------ confidence + next steps
 function initNonHuman() {
   const C = [
@@ -854,8 +877,8 @@ function initNonHuman() {
     ["Input diagnostics", 4, "high", "Problems were caught by PONDEROSA's own checks and summaries: the short map (segment counts), missing sexes in training, KING ID mismatch, phasing error (calibration)."],
     ["Parent–offspring and full siblings", 2, "moderate", "Run 3 finds 6 of 12 KING parent–offspring pairs; 4 of 8 PO calls are KING PO, the others are KING 2nd degree. First-degree IBD is unmistakable, but imputation noise blurs it."],
     ["2nd-degree detection", 2, "moderate–low", "56 of 126 KING 2nd-degree pairs found; 85 calls in dispute. Depends on which of KING or PONDEROSA the pedigree supports."],
-    ["Specific 2nd-degree type (GP vs AV vs HS)", 1, "low", "Run 2 called aunt/uncle and run 3 called grandparent for the same kind of pairs. Without sexes or ages the type is not identifiable from IBD alone."],
-    ["Family trees", 1, "low", "Without sexes or ages, the largest macaque family has 10 equally likely trees (each ~10%). Trees become informative once sex and birth year are supplied."],
+    ["Specific 2nd-degree type (GP vs AV vs HS)", 1, "low", "Run 2 called aunt/uncle and run 3 called grandparent for the same kind of pairs; birth dates now suggest some are half-siblings. Without ages the type is not identifiable from IBD alone."],
+    ["Family trees", 1, "low", "Without sexes or ages, the largest macaque family has 10 equally likely trees (each ~10%). Sexes and birth dates have now arrived; run 4 tests how much they sharpen the trees."],
   ];
   const lvlColor = n => css(n >= 4 ? "--ok" : n >= 2 ? "--warn" : "--dup");
   $("#conf").append(el("div", { class: "conf" }, ...C.map(([lab, n, lvl, why]) => el("div", { class: "confrow" },
@@ -864,7 +887,7 @@ function initNonHuman() {
     el("p", { class: "footnote", style: "margin-top:10px" }, "Overall: PONDEROSA is ready to run on non-human data and to produce candidate relatives, but its macaque accuracy is not yet measured against a real pedigree, so calls should be treated as hypotheses."));
   const N = [
     ["Check against the colony pedigree.", "Load CNPRC breeding records into the pedigree viewer: it scores PONDEROSA and KING on the same pairs and settles the 85 disputed calls."],
-    ["Add sex and birth year for each animal.", "Both are in colony records. Sex resolves maternal vs paternal relationships and ages resolve grandparent vs aunt/uncle; the family trees depend on them."],
+    ["Run 4 with the new sexes and birth dates.", "Received for all 117 animals with IBD. Sex constrains who can be a father or mother; age separates half-sibling, aunt/uncle and grandparent. A 5-minute rerun, no retraining."],
     ["Check whether disputed pairs cluster on a few animals.", "One low-quality sample caused all of SacMEGA's misses. Imputation quality (coverage, GLIMPSE INFO) per animal would show the same here."],
     ["Train with the pedigree, not just simulations.", "Once true relationships are known, PONDEROSA can train on real macaque pairs, which carry the real imputation noise."],
     ["Use a pedigree-based macaque map.", "The rescaling to 2,357 cM fixed the total length but keeps the LD map's local shape; a pedigree map would fix both."],
@@ -1142,7 +1165,7 @@ function initPedigree() {
 
 $("#built").textContent = "built " + (DATA ? DATA.built : "");
 if (DATA.sacmega.anonymized) $("#anon-note").textContent = "SacMEGA sample IDs are replaced with neutral labels (S001…) on this page.";
-initNav(); initFeatures(); initPipeline(); initTerminal(); initSac(); initKg(); initMac(); initMacRuns(); initPedigree(); initNonHuman(); initAccuracy(); initTakeaways();
+initNav(); initFeatures(); initPipeline(); initTerminal(); initSac(); initKg(); initMac(); initMacRuns(); initMacNew(); initPedigree(); initNonHuman(); initAccuracy(); initTakeaways();
 fitSlides(); if (document.fonts) document.fonts.ready.then(fitSlides);
 </script>
 </body>
