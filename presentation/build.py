@@ -78,9 +78,48 @@ def pedigree_examples(path: Path | None, k: int = 3) -> list:
     return out
 
 
+def pedigree_bundle(path, key, label, edges=None, max_trees=5):
+    """Compact copy of a *_pedigrees.json for the pedigree viewer (top trees per family, KING verdicts)."""
+    if not path or not Path(path).exists():
+        return None
+    fams = []
+    for f in json.loads(Path(path).read_text())["families"]:
+        trees = []
+        for t in f["trees"][:max_trees]:
+            trees.append({
+                "rank": t["rank"], "p": round(t["relative_probability"], 4), "ll": round(t["log_likelihood"], 3),
+                "nodes": [{"id": n["id"], "s": int(bool(n["sampled"])), "sex": n["sex"], "f": n["father"], "m": n["mother"]}
+                          for n in t["nodes"]],
+                "pairs": [{"a": q["id1"], "b": q["id2"], "imp": q["implied"], "deg": q["degree"],
+                           "call": q.get("ponderosa_call"), "prob": None if q.get("ponderosa_prob") is None else round(q["ponderosa_prob"], 3)}
+                          for q in t["pairs"] if q.get("observed") or q["degree"] in ("1st", "2nd", "3rd")],
+            })
+        fams.append({"id": f["family_id"], "members": f["members"], "trees": trees})
+    king = {}
+    for e in edges or []:
+        if e.get("check") is not None:
+            king["|".join(sorted((e["a"], e["b"])))] = e["check"]
+    return {"key": key, "label": label, "families": fams, "king": king,
+            "calls": [{"a": e["a"], "b": e["b"], "rel": e["rel"]} for e in edges or []]}
+
+
+def relabel_bundle(b, lab):
+    m = lambda x: lab.get(x, x)
+    for f in b["families"]:
+        f["members"] = [m(x) for x in f["members"]]
+        for t in f["trees"]:
+            for n in t["nodes"]:
+                n["id"], n["f"], n["m"] = m(n["id"]), n["f"] and m(n["f"]), n["m"] and m(n["m"])
+            for q in t["pairs"]:
+                q["a"], q["b"] = m(q["a"]), m(q["b"])
+    b["king"] = {"|".join(sorted(m(x) for x in k.split("|"))): v for k, v in b["king"].items()}
+    b["calls"] = [{**c, "a": m(c["a"]), "b": m(c["b"])} for c in b["calls"]]
+    return b
+
+
 # --------------------------------------------------------------------------- datasets
 
-def anonymize_sacmega(d: dict) -> dict:
+def anonymize_sacmega(d: dict, extra_ids=()) -> dict:
     """Replace SacMEGA participant IDs with neutral labels (S001, S002, ...)."""
     ids = set()
     for v in ("original", "dedup"):
@@ -88,6 +127,7 @@ def anonymize_sacmega(d: dict) -> dict:
             ids.update((e["a"], e["b"]))
     ids.update(d["removed"]["groupA"] + d["removed"]["groupB"] + [m[0] for m in d["recall"]["missed"]]
                + [m[1] for m in d["recall"]["missed"]])
+    ids.update(x for x in extra_ids if not str(x).startswith("L"))
     lab = {x: f"S{i:03d}" for i, x in enumerate(sorted(ids), 1)}
     for v in ("original", "dedup"):
         for e in d[v]["edges"]:
@@ -96,6 +136,7 @@ def anonymize_sacmega(d: dict) -> dict:
     d["recall"]["missed"] = [[lab[m[0]], lab[m[1]], *m[2:]] for m in d["recall"]["missed"]]
     d["trees"] = []        # tree node IDs are not relabelled; omit them from the public page
     d["anonymized"] = True
+    d["_lab"] = lab
     return d
 
 
@@ -278,13 +319,39 @@ def main():
                     help="Keep real SacMEGA sample IDs (for a private copy only; the repo version is anonymized)")
     a = ap.parse_args()
     sac = sacmega(a.export, a.sac_july)
+    ex = a.export
+    sac_ped = pedigree_bundle(ex and first(ex / "sacmega" / "SAC_Mega_Deduplicated", "*pedigrees.json"),
+                              "sacmega", "SacMEGA · deduplicated", sac["dedup"]["edges"])
     if not a.real_ids:
-        sac = anonymize_sacmega(sac)
+        extra = [x for f in (sac_ped or {"families": []})["families"] for x in f["members"]]
+        sac = anonymize_sacmega(sac, extra)
+        if sac_ped:
+            relabel_bundle(sac_ped, sac["_lab"])
+    sac.pop("_lab", None)
+    mac = macaque(a.export)
+    peds = []
+    if ex:
+        md = ex / "macaque"
+        if mac.get("v2") and mac["v2"].get("edges"):
+            peds.append(pedigree_bundle(first(md / "outputs", "*pedigrees.json"), "mac3",
+                                        "Macaques · run 3 (phasing errors)", mac["v2"]["edges"]))
+        peds.append(pedigree_bundle(first(md / "outputs_v1_no_switch_errors", "*pedigrees.json"), "mac2",
+                                    "Macaques · run 2 (rescaled map)", mac["v1"]["edges"]))
+        pf = first(md / "outputs_v1_no_switch_errors", "*_pairs.txt")
+        if pf:
+            pr = pd.read_csv(pf, sep="\t", usecols=["id1", "id2"], dtype=str)
+            animals = sorted(set(pr.id1) | set(pr.id2))
+            for b in peds:
+                if b and b["key"].startswith("mac"):
+                    b["animals"] = animals
+    peds.append(sac_ped)
+    peds = [b for b in peds if b]
     data = {
         "built": date.today().isoformat(),
         "sacmega": sac,
         "kg": thousand_genomes(a.export),
-        "macaque": macaque(a.export),
+        "macaque": mac,
+        "pedigrees": peds,
     }
     html = TEMPLATE.read_text().replace("/*__DATA__*/null", json.dumps(data, default=str).replace("</", "<\\/"))
     a.out.write_text(html)
