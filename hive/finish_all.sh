@@ -14,6 +14,8 @@ jid() { awk '{print $NF}'; }
 echo "== 1000 Genomes phase 3"
 DEP=""
 if [[ -s KG_PHASE3/outputs/KG_PHASE3_evaluation.txt ]]; then echo "  already evaluated"; KG_SKIP=1; fi
+Q=$(squeue -h -u $USER -n kg3_finish,kg3_ibd -o %i | head -1)
+if [[ -n "$Q" ]]; then echo "  already queued/running: job $Q"; KG_SKIP=1; fi
 if [[ -n "${KG_SKIP:-}" ]]; then :
 elif [[ ! -s kg3_work/ibd/kg3.chr4.ibd.gz ]]; then
   F=$(ls kg3_work/src/ALL.chr4.*.vcf.gz 2>/dev/null | head -1)
@@ -35,6 +37,8 @@ fi
 
 echo "== Macaques"
 if [[ -f MACAQUE_140/outputs/switch_rate_used.txt ]]; then echo "  already retrained: $(cat MACAQUE_140/outputs/switch_rate_used.txt)"; MAC_SKIP=1; fi
+Q=$(squeue -h -u $USER -n mac_finish -o %i | head -1)
+if [[ -n "$Q" ]]; then echo "  already queued/running: job $Q"; MAC_SKIP=1; fi
 CAL=$(squeue -h -u $USER -n mac_calibrate -o %i | head -1)
 if [[ -n "$CAL" ]]; then MDEP="--dependency=afterok:$CAL"; echo "  waiting for calibration job $CAL"
 elif [[ -f macaque_work/switch_rate.txt ]]; then MDEP=""; echo "  calibrated switch rate: $(cat macaque_work/switch_rate.txt)/Mb"
