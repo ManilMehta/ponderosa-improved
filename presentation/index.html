@@ -570,7 +570,7 @@ function initSac() {
 function initKg() {
   const K = DATA.kg, host = $("#kg-body");
   if (!K || K.status !== "done") {
-    host.append(el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Results pending. "), "The IBD for all 22 chromosomes is called (chromosome 4 was re-downloaded after the shared copy turned out corrupt). The evaluation fills in this section automatically when the HIVE export is built into the page: ", el("code", {}, "python presentation/build.py --export ponderosa_results_export")));
+    host.append(el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Work in progress. "), "IBD is called for 21 of 22 chromosomes. Chromosome 4's file is corrupt both in the lab's shared copy and in a fresh download, so it is being fetched from another mirror. When it is done, PONDEROSA runs on all 22 chromosomes and this section shows how its calls compare with the documented pedigree."));
     return;
   }
   const tot = K.by_type.reduce((a, r) => ({ n: a.n + r.n, f: a.f + r.found, d: a.d + r.degree_ok }), { n: 0, f: 0, d: 0 });
