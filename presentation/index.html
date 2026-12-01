@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PONDEROSA V3: SacMEGA, 1000 Genomes and macaques</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  --paper: #101411; --paper-2: #171d18; --paper-3: #1d241e;
+  --ink: #f3f0e7; --ink-soft: #c6c2b7; --ink-faint: #8f968b; --rule: #30382f;
+  --po: #d49a5f; --fs: #79bd8f; --av: #7fb4e4; --mhs: #c29ade; --phs: #b49ce0; --gp: #6fc3c3;
+  --third: #9aa38f; --dup: #f06e61; --warn: #e6b450; --ok: #79bd8f;
+  --radius: 10px; --nav: 230px;
+  --serif: "Fraunces", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+  font-family: "Inter", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--paper); color: var(--ink); line-height: 1.55; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+.app { display: grid; grid-template-columns: var(--nav) 1fr; height: 100vh; overflow: hidden; }
+nav { border-right: 1px solid var(--rule); background: var(--paper-2); padding: 24px 14px; display: flex; flex-direction: column; gap: 18px; overflow: auto; }
+.brand { font-family: var(--serif); font-size: 1.2rem; color: var(--fs); letter-spacing: -0.02em; padding-left: 10px; }
+nav ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+nav button { width: 100%; display: grid; grid-template-columns: 26px 1fr; gap: 8px; text-align: left; border: 0; background: transparent; color: var(--ink-soft); border-radius: 8px; padding: 7px 10px; }
+nav button:hover, nav button.on { background: rgba(121,189,143,.12); color: var(--ink); }
+nav button.on span:last-child { font-weight: 600; }
+.ix { font-family: var(--mono); font-size: .72rem; color: var(--ink-faint); padding-top: 2px; }
+.hint { margin-top: auto; font-family: var(--mono); font-size: .7rem; color: var(--ink-faint); padding-left: 10px; }
+main { height: 100vh; overflow-y: auto; scroll-behavior: smooth;
+  background: radial-gradient(circle at top left, rgba(121,189,143,.07), transparent 28%), radial-gradient(circle at 90% 10%, rgba(212,154,95,.07), transparent 24%), var(--paper); }
+section { min-height: 100vh; padding: 44px 48px 64px; display: flex; border-bottom: 1px solid rgba(48,56,47,.5); }
+.inner { width: min(1120px, 100%); margin: 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.eyebrow { margin: 0; font-family: var(--mono); text-transform: uppercase; letter-spacing: .08em; font-size: 12px; color: var(--ink-faint); }
+h1 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(3.4rem, 8vw, 6.2rem); line-height: .94; letter-spacing: -.04em; }
+h2 { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(2rem, 3.6vw, 2.8rem); letter-spacing: -.02em; line-height: 1.08; }
+h3 { margin: 0 0 6px; font-family: var(--serif); font-weight: 500; font-size: 1.3rem; }
+.lede { margin: 0; font-size: 1.08rem; color: var(--ink-soft); max-width: 74ch; }
+p { margin: 0; color: var(--ink-soft); }
+.muted { color: var(--ink-faint); font-size: .92rem; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.tag { font-family: var(--mono); font-size: 12px; padding: 4px 10px; border: 1px solid var(--rule); border-radius: 999px; color: var(--ink-soft); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.card { background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; }
+.card b { display: block; margin-bottom: 4px; color: var(--ink); font-weight: 600; }
+.card p { font-size: .92rem; }
+.card .k { font-family: var(--mono); font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 12px 14px; }
+.stat span { display: block; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); }
+.stat strong { display: block; font-family: var(--serif); font-weight: 500; font-size: 2rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.stat em { font-style: normal; font-size: .85rem; color: var(--ink-faint); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+@media (max-width: 980px) { .two { grid-template-columns: 1fr; } .app { grid-template-columns: 1fr; } nav { display: none; } section { padding: 32px 20px; } }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+th { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--ink-faint); text-transform: uppercase; letter-spacing: .06em; }
+td.num, th.num { text-align: right; }
+.good { color: var(--ok); } .bad { color: var(--dup); } .warnc { color: var(--warn); }
+.pending { border: 1px dashed var(--rule); border-radius: var(--radius); padding: 22px; color: var(--ink-faint); background: rgba(23,29,24,.5); }
+/* terminal */
+.term { background: #0a0d0b; border: 1px solid var(--rule); border-radius: var(--radius); font-family: var(--mono); font-size: 13px; line-height: 1.5; overflow: hidden; }
+.term .bar { display: flex; gap: 6px; padding: 8px 12px; background: var(--paper-3); border-bottom: 1px solid var(--rule); }
+.term .bar i { width: 10px; height: 10px; border-radius: 50%; background: #3a433a; display: block; }
+.term pre { margin: 0; padding: 14px 16px; white-space: pre-wrap; color: #cfd8cc; min-height: 120px; }
+.term .p { color: var(--fs); } .term .c { color: var(--ink); } .term .d { color: var(--ink-faint); } .term .y { color: var(--po); }
+.tree { font-family: var(--mono); font-size: 13px; background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; white-space: pre; color: var(--ink-soft); }
+/* graph editor */
+.ge { background: var(--paper-2); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; }
+.ge-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--rule); background: var(--paper-3); }
+.ge-bar button, .ge-bar select { background: var(--paper); border: 1px solid var(--rule); border-radius: 7px; padding: 4px 10px; font-size: 13px; }
+.ge-bar button:hover { border-color: var(--ink-faint); }
+.ge-bar button.on { background: rgba(121,189,143,.18); border-color: var(--fs); }
+.ge-bar .sep { width: 1px; height: 20px; background: var(--rule); margin: 0 4px; }
+.ge-bar .chip { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+.ge-bar .chip.off { opacity: .35; }
+.ge-main { display: grid; grid-template-columns: 1fr 240px; }
+.ge svg { width: 100%; height: 520px; display: block; cursor: grab; touch-action: none; outline: none; }
+.ge svg.connect { cursor: crosshair; }
+.ge-side { border-left: 1px solid var(--rule); padding: 12px; font-size: 13px; display: flex; flex-direction: column; gap: 10px; overflow: auto; max-height: 520px; }
+.ge-side h4 { margin: 0; font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-faint); font-weight: 500; }
+.ge-side dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
+.ge-side dt { color: var(--ink-faint); } .ge-side dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ge-legend { display: grid; gap: 4px; }
+.ge-legend div { display: flex; align-items: center; gap: 8px; }
+.ge-legend i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.ge-help { color: var(--ink-faint); font-size: 12px; line-height: 1.45; }
+.ge text { font-family: var(--mono); font-size: 10px; fill: var(--ink-soft); pointer-events: none; }
+.ge .node circle, .ge .node rect { stroke: #0b0e0c; stroke-width: 1.5; cursor: pointer; }
+.ge .node.sel circle, .ge .node.sel rect { stroke: var(--ink); stroke-width: 2.5; }
+.ge .edge { cursor: pointer; }
+.ge .edge.sel { stroke-width: 5 !important; }
+.ge-edit { position: absolute; z-index: 10; background: var(--paper); border: 1px solid var(--fs); border-radius: 6px; padding: 3px 6px; font-family: var(--mono); font-size: 12px; }
+@media (max-width: 980px) { .ge-main { grid-template-columns: 1fr; } .ge-side { border-left: 0; border-top: 1px solid var(--rule); } }
+/* bars */
+.bars { display: grid; gap: 8px; }
+.barrow { display: grid; grid-template-columns: 170px 1fr 70px; gap: 10px; align-items: center; font-size: .9rem; }
+.barrow .track { height: 18px; background: var(--paper-3); border-radius: 4px; overflow: hidden; display: flex; }
+.barrow .track div { height: 100%; }
+.barrow .v { font-family: var(--mono); font-size: 12px; color: var(--ink-soft); text-align: right; }
+.footnote { font-size: .82rem; color: var(--ink-faint); }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav>
+    <div class="brand">PONDEROSA V3</div>
+    <ol id="navlist"></ol>
+    <div class="hint">↑ ↓ / j k to move<br>graphs: drag, double-click, edit</div>
+  </nav>
+  <main id="main">
+
+    <section id="title"><div class="inner">
+      <p class="eyebrow">Henn Lab · UC Davis · <span id="built"></span></p>
+      <h1>PONDEROSA</h1>
+      <p class="lede">Relationship inference from shared DNA, tested on three cohorts: a Sacramento birth cohort (SacMEGA), the 1000 Genomes Project, and a colony of 138 rhesus macaques.</p>
+      <div class="tags"><span class="tag">SacMEGA · 839 people</span><span class="tag">1000 Genomes · 2,504 people</span><span class="tag">Rhesus macaques · 138 animals</span><span class="tag">one command per dataset</span></div>
+    </div></section>
+
+    <section id="what"><div class="inner">
+      <p class="eyebrow">What PONDEROSA does</p>
+      <h2>From shared DNA segments to relationships and family trees</h2>
+      <p class="lede">Two relatives inherit identical stretches of DNA from shared ancestors (IBD segments). How much they share, in how many pieces, and on which of their two chromosome copies, says how they are related. PONDEROSA turns those measurements into calls such as parent–offspring, full siblings, aunt/uncle or maternal half-sibling, then reconstructs whole family trees.</p>
+      <div class="cards" id="features"></div>
+    </div></section>
+
+    <section id="pipeline"><div class="inner">
+      <p class="eyebrow">How it works</p>
+      <h2>The pipeline, as an editable graph</h2>
+      <p class="lede">Each box is a step; arrows show what feeds what. Drag boxes to rearrange, double-click to rename, or use the toolbar to add steps and links. Use it to sketch variants of the pipeline.</p>
+      <div id="g-pipeline"></div>
+    </div></section>
+
+    <section id="command"><div class="inner">
+      <p class="eyebrow">One command</p>
+      <h2><code>ponderosa run DATASET</code></h2>
+      <p class="lede">Put a dataset's files in one folder and run one command. PONDEROSA finds the inputs, checks every one of them, writes a Slurm job and submits it. The job runs inference, duplicate QC, family-tree reconstruction and KING validation. <code>ponderosa status</code> reports progress.</p>
+      <div class="two">
+        <div>
+          <h3>The folder</h3>
+          <div class="tree">SAC_MEGA_dedup/
+├── SAC_MEGA_phased_hapibd.ibd.gz   IBD segments (hap-IBD)
+├── SAC_MEGA_dedup.fam              samples (duplicates removed)
+├── genetic_hapibd.map              genetic map (GRCh37)
+├── SAC_MEGA_sim_training.classif.pkl  trained classifier
+├── sacmega_king.kin0               KING, for validation
+└── ponderosa.yaml                  optional: min_total_ibd: 20
+
+<span class="mono" style="color:var(--ink-faint)">macaques: add  species: macaque</span></div>
+          <p class="muted" style="margin-top:10px">The file types are detected automatically (hap-IBD vs phasedIBD, per-chromosome files, KING ID format). If a folder holds two candidates for one input, it stops and asks instead of guessing.</p>
+        </div>
+        <div>
+          <h3>What you see</h3>
+          <div class="term"><div class="bar"><i></i><i></i><i></i></div><pre id="term"></pre></div>
+          <div style="margin-top:8px"><button id="replay" class="tag" style="background:none">replay</button></div>
+        </div>
+      </div>
+    </div></section>
+
+    <section id="sacmega"><div class="inner">
+      <p class="eyebrow">Dataset 1 · SacMEGA</p>
+      <h2>Duplicates, not misclassification, made the July results look wrong</h2>
+      <p class="lede" id="sac-lede"></p>
+      <div class="stats" id="sac-stats"></div>
+      <div class="two">
+        <div><h3>KING agreement, before and after</h3><div id="sac-bars"></div><p class="footnote" style="margin-top:8px">KING estimates degree directly from genotypes. "Dup/MZ" = KING calls the pair the same person; "no KING row" = the 16 copies of one sample (sex unknown, absent from KING).</p></div>
+        <div><h3>The 28 removed samples</h3><div id="sac-removed"></div></div>
+      </div>
+      <h3>Close-relative network (editable)</h3>
+      <div id="g-sac"></div>
+    </div></section>
+
+    <section id="kg"><div class="inner">
+      <p class="eyebrow">Dataset 2 · 1000 Genomes phase 3</p>
+      <h2>A population sample with documented relatives</h2>
+      <p class="lede">2,504 people from 26 populations, already phased (GRCh37). Phase 3 was built to be unrelated, but the project pedigree still documents parent–offspring pairs, siblings, and second- and third-order relatives among them. That is the truth set. IBD was called per chromosome with hap-IBD on common SNPs, and PONDEROSA used the SacMEGA simulation-trained classifier, a test of how well a classifier transfers to new data.</p>
+      <div id="kg-body"></div>
+    </div></section>
+
+    <section id="macaque"><div class="inner">
+      <p class="eyebrow">Dataset 3 · Rhesus macaques (CNPRC)</p>
+      <h2>A new species: macaque settings, a rescaled map, and simulation training</h2>
+      <p class="lede">138 GLIMPSE-imputed animals with no recorded parents or sexes. PONDEROSA ran with <code>species: macaque</code> (20 autosomes, macaque age windows). The classifier was trained on families simulated from the animals' own genomes, because there was no pedigree to learn from.</p>
+      <div class="cards" id="mac-steps"></div>
+      <div id="mac-body"></div>
+    </div></section>
+
+    <section id="accuracy"><div class="inner">
+      <p class="eyebrow">Overall accuracy</p>
+      <h2>How often PONDEROSA's calls agree with an independent check</h2>
+      <p class="lede">For each dataset, close-relative calls (1st and 2nd degree) are compared with an independent reference: KING kinship for SacMEGA and the macaques, the project pedigree for 1000 Genomes. Precision asks whether the calls are right; recall asks whether the relatives were found.</p>
+      <div id="acc-table"></div>
+      <div id="acc-bars"></div>
+      <p class="footnote">KING and pedigree agreement is measured at the degree level (1st/2nd). KING cannot separate an aunt from a half-sister, so specific-type accuracy rests on the family trees and on documented pedigrees.</p>
+    </div></section>
+
+    <section id="takeaways"><div class="inner">
+      <p class="eyebrow">Takeaways</p>
+      <h2>What we learned</h2>
+      <div class="cards" id="takeaways-cards"></div>
+      <p class="muted" id="anon-note"></p>
+      <p class="muted">Code: github.com/ManilMehta/ponderosa-improved · HIVE scripts in <code>hive/</code> · this page: <code>presentation/build.py</code></p>
+    </div></section>
+
+  </main>
+</div>
+
+<script>
+const DATA = {"built": "2026-11-30", "sacmega": {"samples": {"original": 839, "dedup": 811}, "pairs": {"july": 23375, "v3": 23012}, "removed": {"groupA": ["S026", "S027", "S028", "S029", "S033", "S039", "S054", "S061", "S080", "S086", "S089", "S093", "S100", "S103", "S118", "S134"], "groupB": ["S011", "S017", "S045", "S072", "S076", "S081", "S088", "S096", "S107", "S150", "S159", "S163"]}, "original": {"edges": [{"a": "S072", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 448.8, "ibd2": 2036.1, "n": 271, "check": "Dup/MZ"}, {"a": "S017", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 501.2, "ibd2": 2034.7, "n": 282, "check": "Dup/MZ"}, {"a": "S011", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 528.4, "ibd2": 1961.3, "n": 271, "check": "Dup/MZ"}, {"a": "S033", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.0, "n": 22, "check": "missing"}, {"a": "S011", "b": "S072", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 485.0, "ibd2": 2091.8, "n": 279, "check": "Dup/MZ"}, {"a": "S026", "b": "S028", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.2, "n": 22, "check": "missing"}, {"a": "S054", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.8, "n": 22, "check": "missing"}, {"a": "S103", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.6, "n": 22, "check": "missing"}, {"a": "S142", "b": "S155", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1938.3, "ibd2": 692.7, "n": 101, "check": "FS"}, {"a": "S029", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.6, "n": 24, "check": "missing"}, {"a": "S089", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.7, "n": 23, "check": "missing"}, {"a": "S039", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.6, "n": 22, "check": "missing"}, {"a": "S028", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.9, "n": 22, "check": "missing"}, {"a": "S054", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.4, "n": 22, "check": "missing"}, {"a": "S128", "b": "S151", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2174.5, "ibd2": 712.8, "n": 103, "check": "FS"}, {"a": "S045", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 555.0, "ibd2": 1940.1, "n": 273, "check": "Dup/MZ"}, {"a": "S003", "b": "S045", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 515.4, "ibd2": 2092.4, "n": 278, "check": "Dup/MZ"}, {"a": "S086", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.5, "n": 22, "check": "missing"}, {"a": "S093", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.4, "n": 23, "check": "missing"}, {"a": "S039", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.3, "n": 22, "check": "missing"}, {"a": "S026", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.7, "n": 22, "check": "missing"}, {"a": "S026", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.5, "n": 22, "check": "missing"}, {"a": "S025", "b": "S082", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1792.6, "ibd2": 874.0, "n": 117, "check": "FS"}, {"a": "S054", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.9, "n": 22, "check": "missing"}, {"a": "S033", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.4, "n": 22, "check": "missing"}, {"a": "S118", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S093", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.8, "n": 22, "check": "missing"}, {"a": "S089", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S003", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 540.6, "ibd2": 2058.1, "n": 273, "check": "Dup/MZ"}, {"a": "S001", "b": "S040", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2118.6, "ibd2": 712.6, "n": 123, "check": "FS"}, {"a": "S054", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4085.7, "n": 22, "check": "missing"}, {"a": "S026", "b": "S039", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.6, "n": 22, "check": "missing"}, {"a": "S026", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.0, "n": 23, "check": "missing"}, {"a": "S066", "b": "S096", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1766.2, "ibd2": 1060.5, "n": 203, "check": "Dup/MZ"}, {"a": "S061", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.8, "n": 22, "check": "missing"}, {"a": "S011", "b": "S045", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 477.8, "ibd2": 2154.4, "n": 273, "check": "Dup/MZ"}, {"a": "S061", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.6, "n": 23, "check": "missing"}, {"a": "S100", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S080", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.9, "n": 22, "check": "missing"}, {"a": "S039", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.3, "n": 22, "check": "missing"}, {"a": "S110", "b": "S115", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1709.1, "ibd2": 1091.7, "n": 91, "check": "FS"}, {"a": "S033", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.0, "n": 22, "check": "missing"}, {"a": "S027", "b": "S039", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.3, "n": 22, "check": "missing"}, {"a": "S006", "b": "S107", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 452.1, "ibd2": 3146.7, "n": 119, "check": "Dup/MZ"}, {"a": "S080", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.8, "n": 22, "check": "missing"}, {"a": "S054", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4078.9, "n": 23, "check": "missing"}, {"a": "S029", "b": "S033", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.2, "n": 22, "check": "missing"}, {"a": "S028", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.8, "n": 22, "check": "missing"}, {"a": "S086", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.8, "n": 22, "check": "missing"}, {"a": "S061", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.2, "n": 22, "check": "missing"}, {"a": "S028", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.6, "n": 22, "check": "missing"}, {"a": "S033", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.4, "n": 22, "check": "missing"}, {"a": "S033", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.4, "n": 24, "check": "missing"}, {"a": "S027", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4078.9, "n": 22, "check": "missing"}, {"a": "S086", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.3, "n": 22, "check": "missing"}, {"a": "S011", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 475.9, "ibd2": 2142.0, "n": 281, "check": "Dup/MZ"}, {"a": "S028", "b": "S029", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.3, "n": 23, "check": "missing"}, {"a": "S043", "b": "S065", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1727.4, "ibd2": 1113.7, "n": 97, "check": "FS"}, {"a": "S032", "b": "S085", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1760.5, "ibd2": 1369.0, "n": 101, "check": "FS"}, {"a": "S033", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.7, "n": 22, "check": "missing"}, {"a": "S093", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.6, "n": 23, "check": "missing"}, {"a": "S017", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 518.4, "ibd2": 1978.3, "n": 285, "check": "Dup/MZ"}, {"a": "S103", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.8, "n": 22, "check": "missing"}, {"a": "S086", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.8, "n": 22, "check": "missing"}, {"a": "S028", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.7, "n": 22, "check": "missing"}, {"a": "S080", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4085.0, "n": 22, "check": "missing"}, {"a": "S039", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.4, "n": 22, "check": "missing"}, {"a": "S046", "b": "S099", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1990.2, "ibd2": 814.1, "n": 114, "check": "FS"}, {"a": "S049", "b": "S112", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1751.7, "ibd2": 745.4, "n": 97, "check": "FS"}, {"a": "S115", "b": "S121", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1752.4, "ibd2": 954.1, "n": 105, "check": "FS"}, {"a": "S027", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.8, "n": 22, "check": "missing"}, {"a": "S072", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 419.5, "ibd2": 2124.8, "n": 268, "check": "Dup/MZ"}, {"a": "S026", "b": "S029", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.8, "n": 22, "check": "missing"}, {"a": "S027", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.0, "n": 22, "check": "missing"}, {"a": "S071", "b": "S136", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1901.2, "ibd2": 756.2, "n": 101, "check": "FS"}, {"a": "S017", "b": "S072", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 458.9, "ibd2": 2098.5, "n": 279, "check": "Dup/MZ"}, {"a": "S027", "b": "S033", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.7, "n": 23, "check": "missing"}, {"a": "S026", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.1, "n": 22, "check": "missing"}, {"a": "S093", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.0, "n": 23, "check": "missing"}, {"a": "S039", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.5, "n": 22, "check": "missing"}, {"a": "S139", "b": "S150", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 410.2, "ibd2": 3284.1, "n": 110, "check": "Dup/MZ"}, {"a": "S011", "b": "S076", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 553.2, "ibd2": 1944.9, "n": 290, "check": "Dup/MZ"}, {"a": "S146", "b": "S163", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 411.9, "ibd2": 3422.4, "n": 81, "check": "Dup/MZ"}, {"a": "S045", "b": "S076", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 536.7, "ibd2": 2041.0, "n": 272, "check": "Dup/MZ"}, {"a": "S028", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S080", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.2, "n": 22, "check": "missing"}, {"a": "S086", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4078.1, "n": 23, "check": "missing"}, {"a": "S054", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.5, "n": 22, "check": "missing"}, {"a": "S046", "b": "S075", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1748.3, "ibd2": 911.5, "n": 115, "check": "FS"}, {"a": "S003", "b": "S076", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 592.4, "ibd2": 1904.4, "n": 273, "check": "Dup/MZ"}, {"a": "S100", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4085.6, "n": 22, "check": "missing"}, {"a": "S011", "b": "S017", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 497.2, "ibd2": 2019.4, "n": 285, "check": "Dup/MZ"}, {"a": "S089", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.3, "n": 22, "check": "missing"}, {"a": "S029", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.2, "n": 22, "check": "missing"}, {"a": "S039", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.6, "n": 22, "check": "missing"}, {"a": "S027", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.4, "n": 22, "check": "missing"}, {"a": "S076", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 509.6, "ibd2": 1978.5, "n": 265, "check": "Dup/MZ"}, {"a": "S110", "b": "S121", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2097.0, "ibd2": 743.3, "n": 97, "check": "FS"}, {"a": "S028", "b": "S033", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.1, "n": 22, "check": "missing"}, {"a": "S003", "b": "S072", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 497.1, "ibd2": 2034.4, "n": 261, "check": "Dup/MZ"}, {"a": "S027", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S054", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.9, "n": 22, "check": "missing"}, {"a": "S029", "b": "S039", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.6, "n": 22, "check": "missing"}, {"a": "S108", "b": "S113", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1617.7, "ibd2": 1314.6, "n": 87, "check": "FS"}, {"a": "S027", "b": "S028", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.5, "n": 22, "check": "missing"}, {"a": "S049", "b": "S123", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1827.8, "ibd2": 759.8, "n": 90, "check": "FS"}, {"a": "S076", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 533.8, "ibd2": 1963.2, "n": 272, "check": "Dup/MZ"}, {"a": "S039", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.4, "n": 23, "check": "missing"}, {"a": "S061", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.4, "n": 23, "check": "missing"}, {"a": "S086", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.5, "n": 22, "check": "missing"}, {"a": "S010", "b": "S019", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1916.7, "ibd2": 866.6, "n": 92, "check": "FS"}, {"a": "S026", "b": "S027", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.0, "n": 23, "check": "missing"}, {"a": "S028", "b": "S039", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.1, "n": 23, "check": "missing"}, {"a": "S028", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.0, "n": 22, "check": "missing"}, {"a": "S053", "b": "S159", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 286.2, "ibd2": 3610.4, "n": 60, "check": "Dup/MZ"}, {"a": "S029", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.4, "n": 22, "check": "missing"}, {"a": "S028", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.2, "n": 22, "check": "missing"}, {"a": "S080", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.4, "n": 22, "check": "missing"}, {"a": "S029", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.9, "n": 22, "check": "missing"}, {"a": "S106", "b": "S143", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1935.4, "ibd2": 832.5, "n": 115, "check": "FS"}, {"a": "S017", "b": "S045", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 514.7, "ibd2": 2059.2, "n": 269, "check": "Dup/MZ"}, {"a": "S081", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 522.5, "ibd2": 1989.8, "n": 284, "check": "Dup/MZ"}, {"a": "S003", "b": "S017", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 505.2, "ibd2": 2026.6, "n": 278, "check": "Dup/MZ"}, {"a": "S026", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S026", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.6, "n": 22, "check": "missing"}, {"a": "S039", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.1, "n": 22, "check": "missing"}, {"a": "S003", "b": "S011", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 563.9, "ibd2": 1965.1, "n": 282, "check": "Dup/MZ"}, {"a": "S054", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.0, "n": 22, "check": "missing"}, {"a": "S029", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.4, "n": 22, "check": "missing"}, {"a": "S080", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.9, "n": 23, "check": "missing"}, {"a": "S027", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.6, "n": 22, "check": "missing"}, {"a": "S022", "b": "S058", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1951.7, "ibd2": 920.0, "n": 114, "check": "FS"}, {"a": "S027", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S033", "b": "S039", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.4, "n": 23, "check": "missing"}, {"a": "S039", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.9, "n": 22, "check": "missing"}, {"a": "S072", "b": "S076", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 452.4, "ibd2": 2062.5, "n": 249, "check": "Dup/MZ"}, {"a": "S029", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.5, "n": 22, "check": "missing"}, {"a": "S054", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S028", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.8, "n": 22, "check": "missing"}, {"a": "S033", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.8, "n": 22, "check": "missing"}, {"a": "S100", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.7, "n": 22, "check": "missing"}, {"a": "S033", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.0, "n": 22, "check": "missing"}, {"a": "S027", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.8, "n": 22, "check": "missing"}, {"a": "S029", "b": "S054", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.5, "n": 22, "check": "missing"}, {"a": "S026", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4080.3, "n": 23, "check": "missing"}, {"a": "S015", "b": "S152", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1938.2, "ibd2": 783.9, "n": 123, "check": "FS"}, {"a": "S026", "b": "S033", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.1, "n": 23, "check": "missing"}, {"a": "S045", "b": "S088", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 509.8, "ibd2": 2076.1, "n": 277, "check": "Dup/MZ"}, {"a": "S061", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.5, "n": 22, "check": "missing"}, {"a": "S112", "b": "S123", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2020.6, "ibd2": 851.4, "n": 119, "check": "FS"}, {"a": "S089", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.7, "n": 22, "check": "missing"}, {"a": "S033", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.1, "n": 22, "check": "missing"}, {"a": "S051", "b": "S160", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2176.0, "ibd2": 743.6, "n": 113, "check": "FS"}, {"a": "S027", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S080", "b": "S086", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4079.0, "n": 23, "check": "missing"}, {"a": "S045", "b": "S072", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 437.2, "ibd2": 2187.9, "n": 282, "check": "Dup/MZ"}, {"a": "S027", "b": "S029", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.6, "n": 22, "check": "missing"}, {"a": "S061", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.4, "n": 23, "check": "missing"}, {"a": "S029", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S026", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.9, "n": 22, "check": "missing"}, {"a": "S026", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.1, "n": 22, "check": "missing"}, {"a": "S039", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.8, "n": 22, "check": "missing"}, {"a": "S033", "b": "S134", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4081.8, "n": 22, "check": "missing"}, {"a": "S027", "b": "S061", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.0, "n": 22, "check": "missing"}, {"a": "S061", "b": "S100", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.5, "n": 22, "check": "missing"}, {"a": "S089", "b": "S118", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S003", "b": "S081", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 506.6, "ibd2": 2015.2, "n": 267, "check": "Dup/MZ"}, {"a": "S028", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.0, "n": 22, "check": "missing"}, {"a": "S073", "b": "S149", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1720.5, "ibd2": 992.3, "n": 92, "check": "FS"}, {"a": "S074", "b": "S154", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1772.5, "ibd2": 789.4, "n": 88, "check": "FS"}, {"a": "S017", "b": "S076", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 497.1, "ibd2": 1948.8, "n": 269, "check": "Dup/MZ"}, {"a": "S026", "b": "S089", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.1, "n": 22, "check": "missing"}, {"a": "S028", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.3, "n": 22, "check": "missing"}, {"a": "S029", "b": "S080", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4084.1, "n": 22, "check": "missing"}, {"a": "S048", "b": "S140", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1677.4, "ibd2": 760.8, "n": 108, "check": "FS"}, {"a": "S061", "b": "S093", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4082.6, "n": 22, "check": "missing"}, {"a": "S029", "b": "S103", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 0.0, "ibd2": 4083.0, "n": 22, "check": "missing"}, {"a": "S042", "b": "S149", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2157.8, "ibd2": 675.2, "n": 105, "check": "FS"}, {"a": "S075", "b": "S099", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2003.4, "ibd2": 648.0, "n": 111, "check": "FS"}, {"a": "S001", "b": "S057", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2002.0, "ibd2": 645.9, "n": 111, "check": "FS"}, {"a": "S042", "b": "S073", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1961.4, "ibd2": 631.0, "n": 96, "check": "FS"}, {"a": "S087", "b": "S138", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1822.7, "ibd2": 614.7, "n": 121, "check": "FS"}, {"a": "S021", "b": "S127", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1838.4, "ibd2": 589.7, "n": 91, "check": "FS"}, {"a": "S040", "b": "S057", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1843.6, "ibd2": 568.6, "n": 104, "check": "FS"}, {"a": "S008", "b": "S116", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3735.8, "ibd2": 4.7, "n": 100, "check": "PO"}, {"a": "S018", "b": "S063", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3735.4, "ibd2": 0.0, "n": 95, "check": "PO"}, {"a": "S097", "b": "S158", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3727.5, "ibd2": 0.3, "n": 100, "check": "PO"}, {"a": "S035", "b": "S084", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3723.7, "ibd2": 0.9, "n": 99, "check": "PO"}, {"a": "S078", "b": "S094", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3720.8, "ibd2": 4.4, "n": 90, "check": "PO"}, {"a": "S060", "b": "S092", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3712.4, "ibd2": 7.0, "n": 104, "check": "PO"}, {"a": "S124", "b": "S130", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3694.7, "ibd2": 0.3, "n": 100, "check": "PO"}, {"a": "S018", "b": "S111", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3686.0, "ibd2": 5.5, "n": 111, "check": "PO"}, {"a": "S094", "b": "S119", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3674.0, "ibd2": 5.7, "n": 104, "check": "PO"}, {"a": "S005", "b": "S158", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3675.6, "ibd2": 0.9, "n": 109, "check": "PO"}, {"a": "S016", "b": "S125", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3673.0, "ibd2": 0.7, "n": 99, "check": "PO"}, {"a": "S105", "b": "S120", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3650.8, "ibd2": 0.6, "n": 116, "check": "PO"}, {"a": "S070", "b": "S161", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3646.2, "ibd2": 1.6, "n": 112, "check": "PO"}, {"a": "S038", "b": "S063", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3635.4, "ibd2": 0.2, "n": 107, "check": "PO"}, {"a": "S041", "b": "S065", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3629.0, "ibd2": 0.8, "n": 117, "check": "PO"}, {"a": "S114", "b": "S121", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3620.0, "ibd2": 0.0, "n": 125, "check": "PO"}, {"a": "S019", "b": "S064", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3613.5, "ibd2": 0.2, "n": 116, "check": "PO"}, {"a": "S106", "b": "S162", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3587.4, "ibd2": 6.1, "n": 117, "check": "PO"}, {"a": "S052", "b": "S108", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3581.8, "ibd2": 15.2, "n": 119, "check": "PO"}, {"a": "S032", "b": "S090", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3571.5, "ibd2": 0.0, "n": 130, "check": "PO"}, {"a": "S114", "b": "S115", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3571.1, "ibd2": 0.3, "n": 135, "check": "PO"}, {"a": "S143", "b": "S162", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3567.9, "ibd2": 1.4, "n": 130, "check": "PO"}, {"a": "S010", "b": "S064", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3560.4, "ibd2": 0.2, "n": 138, "check": "PO"}, {"a": "S012", "b": "S128", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3554.7, "ibd2": 0.3, "n": 138, "check": "PO"}, {"a": "S085", "b": "S090", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3547.9, "ibd2": 3.2, "n": 133, "check": "PO"}, {"a": "S052", "b": "S113", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3524.5, "ibd2": 12.4, "n": 139, "check": "PO"}, {"a": "S012", "b": "S151", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3514.8, "ibd2": 0.3, "n": 145, "check": "PO"}, {"a": "S110", "b": "S114", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3500.8, "ibd2": 0.8, "n": 134, "check": "PO"}, {"a": "S002", "b": "S012", "rel": "AV", "degree": "2nd", "prob": 0.99, "ibd1": 2151.1, "ibd2": 6.6, "n": 87, "check": "2nd"}, {"a": "S021", "b": "S132", "rel": "AV", "degree": "2nd", "prob": 0.9854, "ibd1": 1991.6, "ibd2": 0.0, "n": 79, "check": "2nd"}, {"a": "S101", "b": "S136", "rel": "AV", "degree": "2nd", "prob": 0.9759, "ibd1": 1932.2, "ibd2": 0.0, "n": 108, "check": "2nd"}, {"a": "S036", "b": "S122", "rel": "AV", "degree": "2nd", "prob": 0.9726, "ibd1": 1929.9, "ibd2": 5.3, "n": 90, "check": "2nd"}, {"a": "S098", "b": "S120", "rel": "AV", "degree": "2nd", "prob": 0.9718, "ibd1": 2036.3, "ibd2": 0.2, "n": 81, "check": "2nd"}, {"a": "S002", "b": "S151", "rel": "AV", "degree": "2nd", "prob": 0.9707, "ibd1": 1877.6, "ibd2": 3.8, "n": 86, "check": "2nd"}, {"a": "S002", "b": "S128", "rel": "AV", "degree": "2nd", "prob": 0.9594, "ibd1": 1869.7, "ibd2": 0.0, "n": 86, "check": "2nd"}, {"a": "S077", "b": "S104", "rel": "AV", "degree": "2nd", "prob": 0.9563, "ibd1": 1837.8, "ibd2": 4.4, "n": 81, "check": "2nd"}, {"a": "S136", "b": "S147", "rel": "AV", "degree": "2nd", "prob": 0.9386, "ibd1": 1788.1, "ibd2": 0.2, "n": 91, "check": "2nd"}, {"a": "S007", "b": "S098", "rel": "AV", "degree": "2nd", "prob": 0.9343, "ibd1": 1889.7, "ibd2": 0.0, "n": 93, "check": "2nd"}, {"a": "S018", "b": "S038", "rel": "AV", "degree": "2nd", "prob": 0.8983, "ibd1": 1741.6, "ibd2": 0.0, "n": 65, "check": "2nd"}, {"a": "S041", "b": "S043", "rel": "AV", "degree": "2nd", "prob": 0.8897, "ibd1": 1897.0, "ibd2": 0.3, "n": 86, "check": "2nd"}, {"a": "S079", "b": "S129", "rel": "AV", "degree": "2nd", "prob": 0.856, "ibd1": 1709.4, "ibd2": 0.0, "n": 87, "check": "2nd"}, {"a": "S035", "b": "S102", "rel": "AV", "degree": "2nd", "prob": 0.8372, "ibd1": 1697.3, "ibd2": 0.0, "n": 81, "check": "2nd"}, {"a": "S084", "b": "S102", "rel": "AV", "degree": "2nd", "prob": 0.8048, "ibd1": 1718.0, "ibd2": 0.0, "n": 65, "check": "2nd"}, {"a": "S005", "b": "S097", "rel": "AV", "degree": "2nd", "prob": 0.8037, "ibd1": 1701.6, "ibd2": 0.0, "n": 76, "check": "2nd"}, {"a": "S020", "b": "S030", "rel": "AV", "degree": "2nd", "prob": 0.7607, "ibd1": 1645.3, "ibd2": 0.0, "n": 91, "check": "2nd"}, {"a": "S034", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.7447, "ibd1": 1641.4, "ibd2": 0.0, "n": 71, "check": "2nd"}, {"a": "S032", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.6696, "ibd1": 1775.6, "ibd2": 0.0, "n": 77, "check": "2nd"}, {"a": "S085", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.6501, "ibd1": 1754.8, "ibd2": 0.0, "n": 73, "check": "2nd"}, {"a": "S063", "b": "S111", "rel": "AV", "degree": "2nd", "prob": 0.5057, "ibd1": 1564.0, "ibd2": 0.0, "n": 75, "check": "2nd"}, {"a": "S004", "b": "S144", "rel": "MHS", "degree": "2nd", "prob": 0.9682, "ibd1": 2161.1, "ibd2": 5.2, "n": 93, "check": "2nd"}, {"a": "S024", "b": "S047", "rel": "MHS", "degree": "2nd", "prob": 0.9649, "ibd1": 1977.8, "ibd2": 0.3, "n": 96, "check": "2nd"}, {"a": "S069", "b": "S126", "rel": "MHS", "degree": "2nd", "prob": 0.9401, "ibd1": 1851.6, "ibd2": 1.9, "n": 94, "check": "2nd"}, {"a": "S009", "b": "S023", "rel": "MHS", "degree": "2nd", "prob": 0.94, "ibd1": 2252.5, "ibd2": 3.5, "n": 84, "check": "2nd"}, {"a": "S135", "b": "S159", "rel": "MHS", "degree": "2nd", "prob": 0.9398, "ibd1": 1803.4, "ibd2": 0.0, "n": 98, "check": "2nd"}, {"a": "S007", "b": "S120", "rel": "MHS", "degree": "2nd", "prob": 0.9388, "ibd1": 2140.7, "ibd2": 0.0, "n": 86, "check": "2nd"}, {"a": "S056", "b": "S153", "rel": "MHS", "degree": "2nd", "prob": 0.9367, "ibd1": 2070.4, "ibd2": 0.0, "n": 87, "check": "2nd"}, {"a": "S053", "b": "S135", "rel": "MHS", "degree": "2nd", "prob": 0.9308, "ibd1": 1798.8, "ibd2": 0.0, "n": 96, "check": "2nd"}, {"a": "S031", "b": "S062", "rel": "MHS", "degree": "2nd", "prob": 0.9061, "ibd1": 1804.6, "ibd2": 10.0, "n": 90, "check": "2nd"}, {"a": "S059", "b": "S068", "rel": "MHS", "degree": "2nd", "prob": 0.8813, "ibd1": 1787.0, "ibd2": 0.0, "n": 88, "check": "2nd"}, {"a": "S037", "b": "S095", "rel": "MHS", "degree": "2nd", "prob": 0.8777, "ibd1": 1811.7, "ibd2": 0.8, "n": 86, "check": "2nd"}, {"a": "S067", "b": "S117", "rel": "MHS", "degree": "2nd", "prob": 0.867, "ibd1": 1731.5, "ibd2": 0.5, "n": 92, "check": "2nd"}, {"a": "S127", "b": "S132", "rel": "MHS", "degree": "2nd", "prob": 0.8639, "ibd1": 1821.1, "ibd2": 0.7, "n": 84, "check": "2nd"}, {"a": "S091", "b": "S109", "rel": "MHS", "degree": "2nd", "prob": 0.838, "ibd1": 1756.2, "ibd2": 4.0, "n": 85, "check": "2nd"}, {"a": "S055", "b": "S148", "rel": "MHS", "degree": "2nd", "prob": 0.8069, "ibd1": 1708.8, "ibd2": 0.5, "n": 87, "check": "2nd"}, {"a": "S131", "b": "S155", "rel": "MHS", "degree": "2nd", "prob": 0.8014, "ibd1": 1704.7, "ibd2": 0.4, "n": 87, "check": "2nd"}, {"a": "S131", "b": "S142", "rel": "MHS", "degree": "2nd", "prob": 0.7838, "ibd1": 1697.7, "ibd2": 1.3, "n": 86, "check": "2nd"}, {"a": "S044", "b": "S156", "rel": "MHS", "degree": "2nd", "prob": 0.7449, "ibd1": 1659.5, "ibd2": 4.6, "n": 89, "check": "2nd"}, {"a": "S071", "b": "S147", "rel": "MHS", "degree": "2nd", "prob": 0.7075, "ibd1": 1659.3, "ibd2": 0.2, "n": 85, "check": "2nd"}, {"a": "S071", "b": "S101", "rel": "MHS", "degree": "2nd", "prob": 0.7026, "ibd1": 1679.6, "ibd2": 0.2, "n": 81, "check": "2nd"}, {"a": "S013", "b": "S145", "rel": "MHS", "degree": "2nd", "prob": 0.6684, "ibd1": 1655.2, "ibd2": 0.0, "n": 82, "check": "2nd"}, {"a": "S014", "b": "S157", "rel": "MHS", "degree": "2nd", "prob": 0.6028, "ibd1": 1607.6, "ibd2": 2.1, "n": 88, "check": "2nd"}, {"a": "S083", "b": "S133", "rel": "MHS", "degree": "2nd", "prob": 0.5709, "ibd1": 1592.8, "ibd2": 0.1, "n": 91, "check": "2nd"}, {"a": "S137", "b": "S141", "rel": "MHS", "degree": "2nd", "prob": 0.5029, "ibd1": 1601.4, "ibd2": 0.6, "n": 79, "check": "2nd"}], "agreement": {"n": 257, "agree": 104, "table": {"FS|Dup/MZ": 33, "FS|missing": 120, "FS|FS": 31, "PO|PO": 28, "AV|2nd": 21, "MHS|2nd": 24}}}, "dedup": {"edges": [{"a": "S142", "b": "S155", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1938.3, "ibd2": 692.7, "n": 101, "check": "FS"}, {"a": "S128", "b": "S151", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2174.5, "ibd2": 712.8, "n": 103, "check": "FS"}, {"a": "S025", "b": "S082", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1792.6, "ibd2": 874.0, "n": 117, "check": "FS"}, {"a": "S001", "b": "S040", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2118.6, "ibd2": 712.6, "n": 123, "check": "FS"}, {"a": "S110", "b": "S115", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1709.1, "ibd2": 1091.7, "n": 91, "check": "FS"}, {"a": "S043", "b": "S065", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1727.4, "ibd2": 1113.7, "n": 97, "check": "FS"}, {"a": "S032", "b": "S085", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1760.5, "ibd2": 1369.0, "n": 101, "check": "FS"}, {"a": "S046", "b": "S099", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1990.2, "ibd2": 814.1, "n": 114, "check": "FS"}, {"a": "S049", "b": "S112", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1751.7, "ibd2": 745.4, "n": 97, "check": "FS"}, {"a": "S115", "b": "S121", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1752.4, "ibd2": 954.1, "n": 105, "check": "FS"}, {"a": "S071", "b": "S136", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1901.2, "ibd2": 756.2, "n": 101, "check": "FS"}, {"a": "S046", "b": "S075", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1748.3, "ibd2": 911.5, "n": 115, "check": "FS"}, {"a": "S110", "b": "S121", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2097.0, "ibd2": 743.3, "n": 97, "check": "FS"}, {"a": "S108", "b": "S113", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1617.7, "ibd2": 1314.6, "n": 87, "check": "FS"}, {"a": "S049", "b": "S123", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1827.8, "ibd2": 759.8, "n": 90, "check": "FS"}, {"a": "S010", "b": "S019", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1916.7, "ibd2": 866.6, "n": 92, "check": "FS"}, {"a": "S106", "b": "S143", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1935.4, "ibd2": 832.5, "n": 115, "check": "FS"}, {"a": "S022", "b": "S058", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1951.7, "ibd2": 920.0, "n": 114, "check": "FS"}, {"a": "S015", "b": "S152", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1938.2, "ibd2": 783.9, "n": 123, "check": "FS"}, {"a": "S112", "b": "S123", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2020.6, "ibd2": 851.4, "n": 119, "check": "FS"}, {"a": "S051", "b": "S160", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2176.0, "ibd2": 743.6, "n": 113, "check": "FS"}, {"a": "S073", "b": "S149", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1720.5, "ibd2": 992.3, "n": 92, "check": "FS"}, {"a": "S074", "b": "S154", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1772.5, "ibd2": 789.4, "n": 88, "check": "FS"}, {"a": "S048", "b": "S140", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1677.4, "ibd2": 760.8, "n": 108, "check": "FS"}, {"a": "S042", "b": "S149", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2157.8, "ibd2": 675.2, "n": 105, "check": "FS"}, {"a": "S075", "b": "S099", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2003.4, "ibd2": 648.0, "n": 111, "check": "FS"}, {"a": "S001", "b": "S057", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 2002.0, "ibd2": 645.9, "n": 111, "check": "FS"}, {"a": "S042", "b": "S073", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1961.4, "ibd2": 631.0, "n": 96, "check": "FS"}, {"a": "S087", "b": "S138", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1822.7, "ibd2": 614.7, "n": 121, "check": "FS"}, {"a": "S021", "b": "S127", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1838.4, "ibd2": 589.7, "n": 91, "check": "FS"}, {"a": "S040", "b": "S057", "rel": "FS", "degree": "1st", "prob": 1.0, "ibd1": 1843.6, "ibd2": 568.6, "n": 104, "check": "FS"}, {"a": "S008", "b": "S116", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3735.8, "ibd2": 4.7, "n": 100, "check": "PO"}, {"a": "S018", "b": "S063", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3735.4, "ibd2": 0.0, "n": 95, "check": "PO"}, {"a": "S097", "b": "S158", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3727.5, "ibd2": 0.3, "n": 100, "check": "PO"}, {"a": "S035", "b": "S084", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3723.7, "ibd2": 0.9, "n": 99, "check": "PO"}, {"a": "S078", "b": "S094", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3720.8, "ibd2": 4.4, "n": 90, "check": "PO"}, {"a": "S060", "b": "S092", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3712.4, "ibd2": 7.0, "n": 104, "check": "PO"}, {"a": "S124", "b": "S130", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3694.7, "ibd2": 0.3, "n": 100, "check": "PO"}, {"a": "S018", "b": "S111", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3686.0, "ibd2": 5.5, "n": 111, "check": "PO"}, {"a": "S094", "b": "S119", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3674.0, "ibd2": 5.7, "n": 104, "check": "PO"}, {"a": "S005", "b": "S158", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3675.6, "ibd2": 0.9, "n": 109, "check": "PO"}, {"a": "S016", "b": "S125", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3673.0, "ibd2": 0.7, "n": 99, "check": "PO"}, {"a": "S105", "b": "S120", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3650.8, "ibd2": 0.6, "n": 116, "check": "PO"}, {"a": "S070", "b": "S161", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3646.2, "ibd2": 1.6, "n": 112, "check": "PO"}, {"a": "S038", "b": "S063", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3635.4, "ibd2": 0.2, "n": 107, "check": "PO"}, {"a": "S041", "b": "S065", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3629.0, "ibd2": 0.8, "n": 117, "check": "PO"}, {"a": "S114", "b": "S121", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3620.0, "ibd2": 0.0, "n": 125, "check": "PO"}, {"a": "S019", "b": "S064", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3613.5, "ibd2": 0.2, "n": 116, "check": "PO"}, {"a": "S106", "b": "S162", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3587.4, "ibd2": 6.1, "n": 117, "check": "PO"}, {"a": "S052", "b": "S108", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3581.8, "ibd2": 15.2, "n": 119, "check": "PO"}, {"a": "S032", "b": "S090", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3571.5, "ibd2": 0.0, "n": 130, "check": "PO"}, {"a": "S114", "b": "S115", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3571.1, "ibd2": 0.3, "n": 135, "check": "PO"}, {"a": "S143", "b": "S162", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3567.9, "ibd2": 1.4, "n": 130, "check": "PO"}, {"a": "S010", "b": "S064", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3560.4, "ibd2": 0.2, "n": 138, "check": "PO"}, {"a": "S012", "b": "S128", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3554.7, "ibd2": 0.3, "n": 138, "check": "PO"}, {"a": "S085", "b": "S090", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3547.9, "ibd2": 3.2, "n": 133, "check": "PO"}, {"a": "S052", "b": "S113", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3524.5, "ibd2": 12.4, "n": 139, "check": "PO"}, {"a": "S012", "b": "S151", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3514.8, "ibd2": 0.3, "n": 145, "check": "PO"}, {"a": "S110", "b": "S114", "rel": "PO", "degree": "1st", "prob": 1.0, "ibd1": 3500.8, "ibd2": 0.8, "n": 134, "check": "PO"}, {"a": "S002", "b": "S012", "rel": "AV", "degree": "2nd", "prob": 0.99, "ibd1": 2151.1, "ibd2": 6.6, "n": 87, "check": "2nd"}, {"a": "S021", "b": "S132", "rel": "AV", "degree": "2nd", "prob": 0.9854, "ibd1": 1991.6, "ibd2": 0.0, "n": 79, "check": "2nd"}, {"a": "S101", "b": "S136", "rel": "AV", "degree": "2nd", "prob": 0.9759, "ibd1": 1932.2, "ibd2": 0.0, "n": 108, "check": "2nd"}, {"a": "S036", "b": "S122", "rel": "AV", "degree": "2nd", "prob": 0.9726, "ibd1": 1929.9, "ibd2": 5.3, "n": 90, "check": "2nd"}, {"a": "S098", "b": "S120", "rel": "AV", "degree": "2nd", "prob": 0.9718, "ibd1": 2036.3, "ibd2": 0.2, "n": 81, "check": "2nd"}, {"a": "S002", "b": "S151", "rel": "AV", "degree": "2nd", "prob": 0.9707, "ibd1": 1877.6, "ibd2": 3.8, "n": 86, "check": "2nd"}, {"a": "S002", "b": "S128", "rel": "AV", "degree": "2nd", "prob": 0.9594, "ibd1": 1869.7, "ibd2": 0.0, "n": 86, "check": "2nd"}, {"a": "S077", "b": "S104", "rel": "AV", "degree": "2nd", "prob": 0.9563, "ibd1": 1837.8, "ibd2": 4.4, "n": 81, "check": "2nd"}, {"a": "S136", "b": "S147", "rel": "AV", "degree": "2nd", "prob": 0.9386, "ibd1": 1788.1, "ibd2": 0.2, "n": 91, "check": "2nd"}, {"a": "S007", "b": "S098", "rel": "AV", "degree": "2nd", "prob": 0.9343, "ibd1": 1889.7, "ibd2": 0.0, "n": 93, "check": "2nd"}, {"a": "S018", "b": "S038", "rel": "AV", "degree": "2nd", "prob": 0.8983, "ibd1": 1741.6, "ibd2": 0.0, "n": 65, "check": "2nd"}, {"a": "S041", "b": "S043", "rel": "AV", "degree": "2nd", "prob": 0.8897, "ibd1": 1897.0, "ibd2": 0.3, "n": 86, "check": "2nd"}, {"a": "S079", "b": "S129", "rel": "AV", "degree": "2nd", "prob": 0.856, "ibd1": 1709.4, "ibd2": 0.0, "n": 87, "check": "2nd"}, {"a": "S035", "b": "S102", "rel": "AV", "degree": "2nd", "prob": 0.8372, "ibd1": 1697.3, "ibd2": 0.0, "n": 81, "check": "2nd"}, {"a": "S084", "b": "S102", "rel": "AV", "degree": "2nd", "prob": 0.8048, "ibd1": 1718.0, "ibd2": 0.0, "n": 65, "check": "2nd"}, {"a": "S005", "b": "S097", "rel": "AV", "degree": "2nd", "prob": 0.8037, "ibd1": 1701.6, "ibd2": 0.0, "n": 76, "check": "2nd"}, {"a": "S020", "b": "S030", "rel": "AV", "degree": "2nd", "prob": 0.7607, "ibd1": 1645.3, "ibd2": 0.0, "n": 91, "check": "2nd"}, {"a": "S034", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.7447, "ibd1": 1641.4, "ibd2": 0.0, "n": 71, "check": "2nd"}, {"a": "S032", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.6696, "ibd1": 1775.6, "ibd2": 0.0, "n": 77, "check": "2nd"}, {"a": "S085", "b": "S164", "rel": "AV", "degree": "2nd", "prob": 0.6501, "ibd1": 1754.8, "ibd2": 0.0, "n": 73, "check": "2nd"}, {"a": "S063", "b": "S111", "rel": "AV", "degree": "2nd", "prob": 0.5057, "ibd1": 1564.0, "ibd2": 0.0, "n": 75, "check": "2nd"}, {"a": "S004", "b": "S144", "rel": "MHS", "degree": "2nd", "prob": 0.9682, "ibd1": 2161.1, "ibd2": 5.2, "n": 93, "check": "2nd"}, {"a": "S024", "b": "S047", "rel": "MHS", "degree": "2nd", "prob": 0.9649, "ibd1": 1977.8, "ibd2": 0.3, "n": 96, "check": "2nd"}, {"a": "S069", "b": "S126", "rel": "MHS", "degree": "2nd", "prob": 0.9401, "ibd1": 1851.6, "ibd2": 1.9, "n": 94, "check": "2nd"}, {"a": "S009", "b": "S023", "rel": "MHS", "degree": "2nd", "prob": 0.94, "ibd1": 2252.5, "ibd2": 3.5, "n": 84, "check": "2nd"}, {"a": "S007", "b": "S120", "rel": "MHS", "degree": "2nd", "prob": 0.9388, "ibd1": 2140.7, "ibd2": 0.0, "n": 86, "check": "2nd"}, {"a": "S056", "b": "S153", "rel": "MHS", "degree": "2nd", "prob": 0.9367, "ibd1": 2070.4, "ibd2": 0.0, "n": 87, "check": "2nd"}, {"a": "S053", "b": "S135", "rel": "MHS", "degree": "2nd", "prob": 0.9308, "ibd1": 1798.8, "ibd2": 0.0, "n": 96, "check": "2nd"}, {"a": "S031", "b": "S062", "rel": "MHS", "degree": "2nd", "prob": 0.9061, "ibd1": 1804.6, "ibd2": 10.0, "n": 90, "check": "2nd"}, {"a": "S059", "b": "S068", "rel": "MHS", "degree": "2nd", "prob": 0.8813, "ibd1": 1787.0, "ibd2": 0.0, "n": 88, "check": "2nd"}, {"a": "S037", "b": "S095", "rel": "MHS", "degree": "2nd", "prob": 0.8777, "ibd1": 1811.7, "ibd2": 0.8, "n": 86, "check": "2nd"}, {"a": "S067", "b": "S117", "rel": "MHS", "degree": "2nd", "prob": 0.867, "ibd1": 1731.5, "ibd2": 0.5, "n": 92, "check": "2nd"}, {"a": "S127", "b": "S132", "rel": "MHS", "degree": "2nd", "prob": 0.8639, "ibd1": 1821.1, "ibd2": 0.7, "n": 84, "check": "2nd"}, {"a": "S091", "b": "S109", "rel": "MHS", "degree": "2nd", "prob": 0.838, "ibd1": 1756.2, "ibd2": 4.0, "n": 85, "check": "2nd"}, {"a": "S055", "b": "S148", "rel": "MHS", "degree": "2nd", "prob": 0.8069, "ibd1": 1708.8, "ibd2": 0.5, "n": 87, "check": "2nd"}, {"a": "S131", "b": "S155", "rel": "MHS", "degree": "2nd", "prob": 0.8014, "ibd1": 1704.7, "ibd2": 0.4, "n": 87, "check": "2nd"}, {"a": "S131", "b": "S142", "rel": "MHS", "degree": "2nd", "prob": 0.7838, "ibd1": 1697.7, "ibd2": 1.3, "n": 86, "check": "2nd"}, {"a": "S044", "b": "S156", "rel": "MHS", "degree": "2nd", "prob": 0.7449, "ibd1": 1659.5, "ibd2": 4.6, "n": 89, "check": "2nd"}, {"a": "S071", "b": "S147", "rel": "MHS", "degree": "2nd", "prob": 0.7075, "ibd1": 1659.3, "ibd2": 0.2, "n": 85, "check": "2nd"}, {"a": "S071", "b": "S101", "rel": "MHS", "degree": "2nd", "prob": 0.7026, "ibd1": 1679.6, "ibd2": 0.2, "n": 81, "check": "2nd"}, {"a": "S013", "b": "S145", "rel": "MHS", "degree": "2nd", "prob": 0.6684, "ibd1": 1655.2, "ibd2": 0.0, "n": 82, "check": "2nd"}, {"a": "S014", "b": "S157", "rel": "MHS", "degree": "2nd", "prob": 0.6028, "ibd1": 1607.6, "ibd2": 2.1, "n": 88, "check": "2nd"}, {"a": "S083", "b": "S133", "rel": "MHS", "degree": "2nd", "prob": 0.5709, "ibd1": 1592.8, "ibd2": 0.1, "n": 91, "check": "2nd"}, {"a": "S137", "b": "S141", "rel": "MHS", "degree": "2nd", "prob": 0.5029, "ibd1": 1601.4, "ibd2": 0.6, "n": 79, "check": "2nd"}], "agreement": {"n": 103, "agree": 103, "table": {"FS|FS": 31, "PO|PO": 28, "AV|2nd": 21, "MHS|2nd": 23}}}, "recall": {"king_close": 106, "found": 103, "missed": [["S050", "S106", "2nd", 0.1323, 704.1, 74], ["S050", "S143", "2nd", 0.1281, 630.9, 73], ["S050", "S162", "2nd", 0.2041, 1307.5, 130]]}, "families": {"original": 57, "dedup": 52}, "trees": [], "source": "July close-relative calls (identical to the V3 rerun) with the duplicate lists from 2026-11-26", "anonymized": true}, "kg": null, "macaque": {"samples": 138, "map": {"raw_cM": 287.6, "scaled_cM": 2357.0, "factor": 8.1956}, "segments": {"before": 1841, "after": 134053}, "markers": 430309, "training_classes": {"AV": "28-58", "MGP": "17-54", "MHS": "32-50", "PGP": "17-54", "PHS": "25-45"}, "training_pairs": 2700, "v1": {"table": {"AV|2nd": 14, "AV|3rd": 2, "AV|PO": 3, "AV|UN": 3, "FS|Dup/MZ": 1, "FS|FS": 1, "PO|PO": 1}, "agreement": {"n": 25, "agree": 16, "table": {"AV|2nd": 14, "AV|3rd": 2, "AV|PO": 3, "AV|UN": 3, "FS|Dup/MZ": 1, "FS|FS": 1, "PO|PO": 1}}}, "v2": null, "switch_rate": null, "trees": []}};
+
+// ------------------------------------------------------------------ helpers
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "html") e.innerHTML = v; else if (k === "class") e.className = v; else e.setAttribute(k, v);
+  }
+  kids.flat().forEach(k => e.append(k));
+  return e;
+};
+const NS = "http://www.w3.org/2000/svg";
+const sv = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const fmt = n => n == null ? "–" : Number(n).toLocaleString();
+const pct = (a, b) => b ? (100 * a / b).toFixed(a === b ? 0 : 1) + "%" : "–";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+const REL = {
+  PO: ["Parent–offspring", "--po"], FS: ["Full siblings", "--fs"], AV: ["Aunt/uncle (avuncular)", "--av"],
+  MHS: ["Maternal half-sibs", "--mhs"], PHS: ["Paternal half-sibs", "--phs"], PGP: ["Paternal grandparent", "--gp"],
+  MGP: ["Maternal grandparent", "--gp"], GP: ["Grandparent", "--gp"], HS: ["Half-sibs", "--mhs"], GPAV: ["2nd degree (GP/AV)", "--av"],
+  "2nd": ["2nd degree", "--av"], DUP: ["Duplicate / MZ", "--dup"], "3rd": ["3rd degree", "--third"], LINK: ["Pipeline link", "--ink-faint"],
+};
+const relColor = r => css((REL[r] || ["", "--third"])[1]);
+const DEG = { PO: "1st", FS: "1st", "1st": "1st", AV: "2nd", PHS: "2nd", MHS: "2nd", PGP: "2nd", MGP: "2nd", HS: "2nd", GP: "2nd", GPAV: "2nd", "2nd": "2nd", "3rd": "3rd", CO: "3rd", HAV: "3rd" };
+const CHECKDEG = { PO: "1st", FS: "1st", "1st": "1st", "2nd": "2nd", "3rd": "3rd", "Dup/MZ": "dup", UN: "none", missing: "missing", undocumented: "undocumented", sibling: "1st" };
+const agrees = e => e.check != null && CHECKDEG[e.check] === DEG[e.rel];
+
+// ------------------------------------------------------------------ editable graph
+class GraphEditor {
+  constructor(host, { nodes, edges, directed = false, relTypes, help, height = 520, layout = "force", nodeShape = "circle" }) {
+    this.host = host; this.directed = directed; this.relTypes = relTypes; this.shape = nodeShape; this.layoutMode = layout;
+    this.orig = JSON.parse(JSON.stringify({ nodes, edges }));
+    this.hidden = new Set(); this.sel = null; this.mode = "select"; this.pending = null;
+    this.build(help, height); this.load(this.orig);
+  }
+  build(help, height) {
+    const bar = el("div", { class: "ge-bar" });
+    const btn = (label, fn, title) => { const b = el("button", { title: title || label }, label); b.onclick = fn; bar.append(b); return b; };
+    btn("+ node", () => this.addNode(), "Add a node");
+    this.bConnect = btn("connect", () => this.setMode(this.mode === "connect" ? "select" : "connect"), "Click two nodes to link them");
+    this.relSel = el("select", { title: "Relationship for new / selected links" }, ...this.relTypes.map(r => el("option", { value: r }, (REL[r] || [r])[0])));
+    this.relSel.onchange = () => { if (this.sel && this.sel.type === "edge") { this.sel.item.rel = this.relSel.value; this.render(); this.showInfo(); } };
+    bar.append(this.relSel);
+    btn("delete", () => this.deleteSel(), "Delete the selected node or link (or press Delete)");
+    bar.append(el("span", { class: "sep" }));
+    btn("re-layout", () => { this.nodes.forEach(n => n.fixed = false); this.relax(300); this.render(); });
+    btn("reset", () => this.load(this.orig));
+    btn("SVG", () => this.download("svg"), "Download the graph as SVG");
+    btn("JSON", () => this.download("json"), "Download nodes and links as JSON");
+    bar.append(el("span", { class: "sep" }));
+    this.chips = el("span", { style: "display:flex;gap:4px;flex-wrap:wrap" });
+    bar.append(this.chips);
+    this.svg = sv("svg", { viewBox: "0 0 900 " + height, preserveAspectRatio: "xMidYMid meet" });
+    this.svg.style.height = height + "px";
+    this.W = 900; this.H = height;
+    this.gEdges = sv("g"); this.gNodes = sv("g");
+    const defs = sv("defs");
+    const mk = sv("marker", { id: "arrow-" + Math.random().toString(36).slice(2), viewBox: "0 0 10 10", refX: "10", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" });
+    mk.append(sv("path", { d: "M0,0 L10,5 L0,10 z", fill: css("--ink-faint") })); defs.append(mk); this.arrowId = mk.id;
+    this.svg.append(defs, this.gEdges, this.gNodes);
+    this.side = el("div", { class: "ge-side" });
+    this.info = el("div");
+    this.legend = el("div", { class: "ge-legend" });
+    this.side.append(el("h4", {}, "selection"), this.info, el("h4", {}, "legend"), this.legend, el("div", { class: "ge-help" }, help || ""));
+    const wrap = el("div", { class: "ge" }, bar, el("div", { class: "ge-main" }, el("div", { style: "position:relative" }, this.svg), this.side));
+    this.host.append(wrap);
+    this.bindPointer();
+    this.svg.addEventListener("keydown", e => { if (e.key === "Delete" || e.key === "Backspace") this.deleteSel(); });
+    this.svg.setAttribute("tabindex", "0");
+  }
+  load(src) {
+    const d = JSON.parse(JSON.stringify(src));
+    this.nodes = d.nodes.map(n => ({ ...n, x: n.x ?? this.W / 2 + (Math.random() - .5) * 400, y: n.y ?? this.H / 2 + (Math.random() - .5) * 300, fixed: n.x != null }));
+    this.byId = new Map(this.nodes.map(n => [n.id, n]));
+    this.edges = d.edges.filter(e => this.byId.has(e.a) && this.byId.has(e.b));
+    this.sel = null;
+    if (this.layoutMode === "force" && !d.nodes.some(n => n.x != null)) this.relax(450);
+    this.render(); this.showInfo();
+  }
+  relax(iter) {
+    // Lay out each connected component (family) on its own, then pack the families
+    // into the frame, largest first, so nothing drifts to the edges.
+    const comp = new Map(); let c = 0;
+    const adj = new Map(this.nodes.map(n => [n.id, []]));
+    this.edges.forEach(e => { adj.get(e.a).push(e.b); adj.get(e.b).push(e.a); });
+    for (const n of this.nodes) {
+      if (comp.has(n.id)) continue;
+      const stack = [n.id]; comp.set(n.id, c);
+      while (stack.length) { const x = stack.pop(); for (const y of adj.get(x)) if (!comp.has(y)) { comp.set(y, c); stack.push(y); } }
+      c++;
+    }
+    const groups = [...Array(c)].map(() => []);
+    this.nodes.forEach(n => groups[comp.get(n.id)].push(n));
+    const boxes = [];
+    for (const G of groups) {
+      const ids = new Set(G.map(n => n.id)), E = this.edges.filter(e => ids.has(e.a));
+      G.forEach((n, i) => { const a = 2 * Math.PI * i / G.length; n.x = Math.cos(a) * 10 * Math.sqrt(G.length) + Math.random(); n.y = Math.sin(a) * 10 * Math.sqrt(G.length) + Math.random(); });
+      for (let t = 0; t < iter; t++) {
+        const temp = 5 * (1 - t / iter) + .3;
+        G.forEach(n => { n.dx = 0; n.dy = 0; });
+        for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
+          const a = G[i], b = G[j]; const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy || .01;
+          const f = 260 / d2; a.dx += dx * f; a.dy += dy * f; b.dx -= dx * f; b.dy -= dy * f;
+        }
+        for (const e of E) {
+          const a = this.byId.get(e.a), b = this.byId.get(e.b), dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01;
+          const want = e.rel === "DUP" ? 12 : e.rel === "PO" || e.rel === "FS" ? 30 : 46, f = (d - want) / d * .15;
+          a.dx += dx * f; a.dy += dy * f; b.dx -= dx * f; b.dy -= dy * f;
+        }
+        G.forEach(n => { n.dx -= n.x * .01; n.dy -= n.y * .01; const m = Math.hypot(n.dx, n.dy); if (m > temp) { n.dx *= temp / m; n.dy *= temp / m; } n.x += n.dx; n.y += n.dy; });
+      }
+      const xs = G.map(n => n.x), ys = G.map(n => n.y);
+      boxes.push({ G, x0: Math.min(...xs), y0: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs) + 34, h: Math.max(...ys) - Math.min(...ys) + 30 });
+    }
+    boxes.sort((a, b) => b.G.length - a.G.length || b.h - a.h);
+    const pack = W => { let x = 0, y = 0, row = 0, maxW = 0; const pos = []; for (const b of boxes) { if (x + b.w > W && x > 0) { x = 0; y += row; row = 0; } pos.push([x, y]); x += b.w; row = Math.max(row, b.h); maxW = Math.max(maxW, x); } return { pos, w: maxW, h: y + row }; };
+    const area = boxes.reduce((s, b) => s + b.w * b.h, 0), target = this.H / this.W;
+    let W = Math.max(Math.sqrt(area / target) * 1.1, ...boxes.map(b => b.w)), P = pack(W);
+    for (let k = 0; k < 20 && P.h / P.w > target * 1.05; k++) { W *= 1.1; P = pack(W); }   // too tall: widen
+    for (let k = 0; k < 20 && P.h / P.w < target * .75 && W > Math.max(...boxes.map(b => b.w)); k++) { W *= .92; P = pack(W); }  // too wide: narrow
+    const sc = Math.min(1.6, (this.W - 30) / P.w, (this.H - 30) / P.h), ox = (this.W - P.w * sc) / 2, oy = (this.H - P.h * sc) / 2;
+    boxes.forEach((b, i) => b.G.forEach(n => { if (n.fixed) return; n.x = ox + (P.pos[i][0] + (n.x - b.x0) + 17) * sc; n.y = oy + (P.pos[i][1] + (n.y - b.y0) + 15) * sc; }));
+  }
+  render() {
+    this.gEdges.replaceChildren(); this.gNodes.replaceChildren();
+    const present = [...new Set(this.edges.map(e => e.rel))];
+    this.chips.replaceChildren(...present.map(r => {
+      const c = el("button", { class: "chip" + (this.hidden.has(r) ? " off" : ""), style: `border-color:${relColor(r)};color:${relColor(r)}` }, r);
+      c.onclick = () => { this.hidden.has(r) ? this.hidden.delete(r) : this.hidden.add(r); this.render(); }; return c;
+    }));
+    for (const e of this.edges) {
+      if (this.hidden.has(e.rel)) continue;
+      const a = this.byId.get(e.a), b = this.byId.get(e.b);
+      let x2 = b.x, y2 = b.y;
+      if (this.directed) { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = this.shape === "rect" ? 58 : 9; x2 = b.x - dx / d * Math.min(r, d / 2); y2 = b.y - dy / d * (this.shape === "rect" ? 18 : 9); }
+      const line = sv("line", { x1: a.x, y1: a.y, x2, y2, class: "edge" + (this.sel?.item === e ? " sel" : ""), stroke: relColor(e.rel), "stroke-width": e.rel === "DUP" ? 1.2 : 2.2, "stroke-opacity": .85 });
+      if (e.check != null && !agrees(e) && e.rel !== "LINK" && e.rel !== "DUP") line.setAttribute("stroke-dasharray", "4 3");
+      if (this.directed) line.setAttribute("marker-end", `url(#${this.arrowId})`);
+      line.onclick = ev => { ev.stopPropagation(); this.select("edge", e); };
+      this.gEdges.append(line);
+    }
+    const deg = new Map(); this.edges.forEach(e => { if (!this.hidden.has(e.rel)) { deg.set(e.a, (deg.get(e.a) || 0) + 1); deg.set(e.b, (deg.get(e.b) || 0) + 1); } });
+    for (const n of this.nodes) {
+      const g = sv("g", { class: "node" + (this.sel?.item === n ? " sel" : ""), transform: `translate(${n.x},${n.y})` });
+      if (this.shape === "rect") {
+        const w = Math.max(96, (n.label || n.id).length * 7.2 + 20);
+        g.append(sv("rect", { x: -w / 2, y: -17, width: w, height: 34, rx: 8, fill: n.color || css("--paper-3"), stroke: n.stroke || css("--rule") }));
+        const t = sv("text", { "text-anchor": "middle", y: 4 }); t.textContent = n.label || n.id; t.style.fontSize = "11px"; t.style.fill = css("--ink"); g.append(t);
+      } else {
+        const r = n.flag ? 7 : 5 + Math.min(4, (deg.get(n.id) || 0));
+        g.append(sv("circle", { r, fill: n.flag ? css("--dup") : n.sex === 2 ? css("--mhs") : n.sex === 1 ? css("--av") : css("--ink-soft") }));
+        if (this.nodes.length <= 120 || this.sel?.item === n) { const t = sv("text", { x: r + 3, y: 3 }); t.textContent = n.label || n.id; g.append(t); }
+      }
+      g.dataset.id = n.id;
+      this.gNodes.append(g);
+    }
+    this.legend.replaceChildren(...present.map(r => el("div", {}, el("i", { style: `background:${relColor(r)}` }), (REL[r] || [r])[0])),
+      ...(this.edges.some(e => e.check != null && e.rel !== "LINK") ? [el("div", {}, el("i", { style: `background:repeating-linear-gradient(90deg,${css("--ink-soft")} 0 4px,transparent 4px 7px)` }), "dashed = disagrees with check")] : []));
+  }
+  bindPointer() {
+    let drag = null, moved = false;
+    const pt = ev => { const p = this.svg.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY; return p.matrixTransform(this.svg.getScreenCTM().inverse()); };
+    this.svg.addEventListener("pointerdown", ev => {
+      const g = ev.target.closest(".node"); this.svg.focus();
+      if (!g) { if (!ev.target.closest(".edge")) { this.select(null); } return; }
+      const n = this.byId.get(g.dataset.id);
+      if (this.mode === "connect") {
+        if (!this.pending) { this.pending = n; this.select("node", n); }
+        else if (this.pending !== n) { this.edges.push({ a: this.pending.id, b: n.id, rel: this.relSel.value, user: true }); this.pending = null; this.render(); this.select("edge", this.edges[this.edges.length - 1]); }
+        return;
+      }
+      drag = n; moved = false; this.svg.setPointerCapture(ev.pointerId); this.select("node", n);
+    });
+    this.svg.addEventListener("pointermove", ev => {
+      if (!drag) return; const p = pt(ev); drag.x = Math.max(10, Math.min(this.W - 10, p.x)); drag.y = Math.max(10, Math.min(this.H - 10, p.y)); drag.fixed = true; moved = true; this.render();
+    });
+    this.svg.addEventListener("pointerup", () => { drag = null; });
+    this.svg.addEventListener("dblclick", ev => {
+      const g = ev.target.closest(".node"); if (!g) return;
+      const n = this.byId.get(g.dataset.id), box = this.svg.getBoundingClientRect(), host = this.svg.parentElement.getBoundingClientRect();
+      const inp = el("input", { class: "ge-edit", value: n.label || n.id });
+      const sc = box.width / this.W;
+      inp.style.left = (n.x * sc + box.left - host.left + 10) + "px"; inp.style.top = (n.y * (box.height / this.H) + box.top - host.top - 12) + "px";
+      this.svg.parentElement.append(inp); inp.focus(); inp.select();
+      const done = ok => { if (ok && inp.value.trim()) n.label = inp.value.trim(); inp.remove(); this.render(); this.showInfo(); };
+      inp.onkeydown = e => { if (e.key === "Enter") done(true); if (e.key === "Escape") done(false); };
+      inp.onblur = () => done(true);
+    });
+  }
+  setMode(m) { this.mode = m; this.pending = null; this.bConnect.classList.toggle("on", m === "connect"); this.svg.classList.toggle("connect", m === "connect"); }
+  select(type, item) { this.sel = type ? { type, item } : null; if (type === "edge") this.relSel.value = this.relTypes.includes(item.rel) ? item.rel : this.relSel.value; this.render(); this.showInfo(); }
+  addNode() {
+    let i = 1; while (this.byId.has("new" + i)) i++;
+    const n = { id: "new" + i, label: this.shape === "rect" ? "New step" : "new" + i, x: this.W / 2 + (Math.random() - .5) * 80, y: 40 + Math.random() * 40, fixed: true, user: true };
+    this.nodes.push(n); this.byId.set(n.id, n); this.select("node", n);
+  }
+  deleteSel() {
+    if (!this.sel) return;
+    if (this.sel.type === "edge") this.edges = this.edges.filter(e => e !== this.sel.item);
+    else { const id = this.sel.item.id; this.nodes = this.nodes.filter(n => n.id !== id); this.byId.delete(id); this.edges = this.edges.filter(e => e.a !== id && e.b !== id); }
+    this.sel = null; this.render(); this.showInfo();
+  }
+  showInfo() {
+    if (!this.sel) { this.info.replaceChildren(el("p", { class: "muted" }, `${this.nodes.length} nodes · ${this.edges.length} links. Click a node or link.`)); return; }
+    const it = this.sel.item, rows = [];
+    if (this.sel.type === "node") {
+      const links = this.edges.filter(e => e.a === it.id || e.b === it.id);
+      rows.push(["id", it.label || it.id]); if (it.note) rows.push(["", it.note]); if (it.flag) rows.push(["flag", it.flag]);
+      if (this.shape !== "rect") rows.push(["links", links.length], ...links.slice(0, 8).map(e => [e.a === it.id ? e.b : e.a, e.rel + (e.check ? " · " + e.check : "")]));
+    } else {
+      rows.push(["pair", `${it.a} – ${it.b}`], ["call", (REL[it.rel] || [it.rel])[0]]);
+      if (it.prob != null) rows.push(["P(call)", it.prob]);
+      if (it.ibd1 != null) rows.push(["IBD1", it.ibd1 + " cM"], ["IBD2", it.ibd2 + " cM"]);
+      if (it.n != null) rows.push(["segments", it.n]);
+      if (it.check != null) rows.push(["check", it.check], ["agrees", agrees(it) ? "yes" : "no"]);
+      if (it.user) rows.push(["", "added by you"]);
+    }
+    this.info.replaceChildren(el("dl", {}, ...rows.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, String(v))])));
+  }
+  download(kind) {
+    let blob;
+    if (kind === "json") blob = new Blob([JSON.stringify({ nodes: this.nodes.map(({ id, label, x, y, sex, flag }) => ({ id, label, x: Math.round(x), y: Math.round(y), sex, flag })), edges: this.edges }, null, 1)], { type: "application/json" });
+    else { const c = this.svg.cloneNode(true); c.setAttribute("xmlns", NS); c.insertBefore(Object.assign(sv("rect", { width: "100%", height: "100%", fill: css("--paper-2") })), c.firstChild); c.querySelectorAll("text").forEach(t => { t.setAttribute("fill", css("--ink-soft")); t.setAttribute("font-family", "monospace"); t.setAttribute("font-size", t.style.fontSize || "10px"); }); blob = new Blob([new XMLSerializer().serializeToString(c)], { type: "image/svg+xml" }); }
+    const a = el("a", { href: URL.createObjectURL(blob), download: "ponderosa-graph." + kind }); document.body.append(a); a.click(); a.remove();
+  }
+}
+
+function relGraph(host, edges, opts = {}) {
+  const ids = new Set(); edges.forEach(e => { ids.add(e.a); ids.add(e.b); });
+  const flagged = opts.flagged || new Set();
+  const nodes = [...ids].map(id => ({ id, flag: flagged.has(id) ? opts.flagLabel : undefined }));
+  const rels = [...new Set(["PO", "FS", "AV", "MHS", "PHS", "PGP", "MGP", "DUP", ...edges.map(e => e.rel)])];
+  return new GraphEditor(host, { nodes, edges, relTypes: rels, help: "Drag nodes · double-click to rename · connect: click two nodes · select a link and pick a type to relabel it · Delete removes · chips filter by type. Edits stay in your browser; download them with SVG / JSON.", ...opts.graph });
+}
+
+function bars(host, rows, max) {
+  const wrap = el("div", { class: "bars" });
+  for (const r of rows) {
+    const track = el("div", { class: "track" }, ...r.parts.map(p => el("div", { title: `${p.label}: ${p.n}`, style: `width:${100 * p.n / max}%;background:${p.color}` })));
+    wrap.append(el("div", { class: "barrow" }, el("span", {}, r.label), track, el("span", { class: "v" }, r.value)));
+  }
+  const keys = new Map(); rows.forEach(r => r.parts.forEach(p => keys.set(p.label, p.color)));
+  wrap.append(el("div", { style: "display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-faint);margin-top:4px" }, ...[...keys].map(([l, c]) => el("span", {}, el("i", { style: `display:inline-block;width:10px;height:10px;border-radius:2px;background:${c};margin-right:6px;vertical-align:-1px` }), l))));
+  host.append(wrap);
+}
+
+function stats(host, items) { host.append(...items.map(([k, v, note]) => el("div", { class: "stat" }, el("span", {}, k), el("strong", {}, v), note ? el("em", {}, note) : ""))); }
+
+function tableFrom(obj) {
+  // obj: {"CALL|CHECK": n}
+  const rows = Object.entries(obj).map(([k, n]) => { const [c, chk] = k.split("|"); return { c, chk, n, ok: CHECKDEG[chk] === DEG[c] }; }).sort((a, b) => b.n - a.n);
+  const t = el("table", {}, el("tr", {}, el("th", {}, "PONDEROSA"), el("th", {}, "check"), el("th", { class: "num" }, "pairs"), el("th", {}, "")));
+  rows.forEach(r => t.append(el("tr", {}, el("td", {}, r.c), el("td", {}, r.chk), el("td", { class: "num" }, r.n), el("td", { class: r.ok ? "good" : "bad" }, r.ok ? "degree agrees" : "disagrees"))));
+  return t;
+}
+
+// ------------------------------------------------------------------ sections
+const SECTIONS = [["title", "Title"], ["what", "What it is"], ["pipeline", "Pipeline"], ["command", "One command"], ["sacmega", "SacMEGA"], ["kg", "1000 Genomes"], ["macaque", "Macaques"], ["accuracy", "Accuracy"], ["takeaways", "Takeaways"]];
+
+function initNav() {
+  const ol = $("#navlist"), main = $("#main");
+  SECTIONS.forEach(([id, label], i) => { const b = el("button", { "data-id": id }, el("span", { class: "ix" }, String(i + 1).padStart(2, "0")), el("span", {}, label)); b.onclick = () => $("#" + id).scrollIntoView({ behavior: "smooth" }); ol.append(el("li", {}, b)); });
+  const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.id === e.target.id)); }), { root: main, threshold: .35 });
+  SECTIONS.forEach(([id]) => obs.observe($("#" + id)));
+  document.addEventListener("keydown", e => {
+    if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName) || document.activeElement.tagName === "svg") return;
+    const ids = SECTIONS.map(s => s[0]); const cur = ids.findIndex(id => $("#" + id).getBoundingClientRect().top > -40);
+    if (e.key === "ArrowDown" || e.key === "j") { e.preventDefault(); $("#" + ids[Math.min(ids.length - 1, Math.max(0, cur) + (cur >= 0 && $("#" + ids[cur]).getBoundingClientRect().top < 40 ? 1 : 0))]).scrollIntoView({ behavior: "smooth" }); }
+    if (e.key === "ArrowUp" || e.key === "k") { e.preventDefault(); $("#" + ids[Math.max(0, cur - 1)]).scrollIntoView({ behavior: "smooth" }); }
+  });
+}
+
+function initFeatures() {
+  const F = [
+    ["Input checks", "Every input is checked before anything runs: IDs that match across files, map coverage, IBD caller, classifier, KING format."],
+    ["Correct hap-IBD units", "hap-IBD positions (base pairs) are converted to centimorgans on the run's own map before any filter is applied."],
+    ["Missing features handled", "Pairs with incomplete features are skipped by the classifier instead of crashing the run, and get probabilities where possible."],
+    ["Training on simulated families", "With no usable pedigree, Ped-sim builds families from the cohort's own unrelated founders; PONDEROSA learns from those."],
+    ["Ranked family trees", "Beam search over whole pedigrees; each family gets its most likely trees with relative probabilities, in an interactive viewer."],
+    ["Duplicate QC + KING validation", "Duplicate/MZ samples are flagged and calls are cross-tabulated against KING, the step that exposed SacMEGA's duplicates."],
+    ["Species presets", "species: macaque sets 20 autosomes, measures genome length from the map and uses macaque age windows."],
+    ["One command", "ponderosa run DATASET finds inputs, validates, writes and submits the Slurm job; ponderosa status tracks it."],
+  ];
+  $("#features").append(...F.map(([t, d]) => el("div", { class: "card" }, el("b", {}, t), el("p", {}, d))));
+}
+
+function initPipeline() {
+  const L = (id, label, x, y, color) => ({ id, label, x, y, color });
+  const nodes = [
+    L("vcf", "Phased genotypes", 110, 60), L("map", "Genetic map", 110, 150), L("hapibd", "hap-IBD", 300, 100, "#1d2a20"),
+    L("seg", "IBD segments", 470, 100), L("fam", "FAM (samples)", 110, 250), L("check", "Input checks", 300, 250, "#2a2119"),
+    L("feat", "Pair features", 640, 100), L("train", "Trained classifiers", 640, 250, "#172333"), L("sim", "Simulated families", 470, 250, "#251a2d"),
+    L("calls", "Pair calls", 800, 175, "#17291d"), L("trees", "Family trees", 800, 290, "#17291d"), L("king", "KING check", 800, 400, "#331b18"),
+    L("dup", "Duplicate QC", 640, 400),
+  ];
+  const E = (a, b) => ({ a, b, rel: "LINK" });
+  const edges = [E("vcf", "hapibd"), E("map", "hapibd"), E("hapibd", "seg"), E("seg", "feat"), E("fam", "check"), E("map", "check"), E("seg", "check"),
+    E("check", "feat"), E("vcf", "sim"), E("sim", "train"), E("feat", "calls"), E("train", "calls"), E("calls", "trees"), E("calls", "king"), E("calls", "dup"), E("dup", "trees")];
+  new GraphEditor($("#g-pipeline"), { nodes, edges, directed: true, relTypes: ["LINK"], nodeShape: "rect", layout: "fixed", height: 460,
+    help: "A directed sketch of the pipeline. Drag steps, double-click to rename, 'connect' then click two steps to add an arrow, Delete removes. Download as SVG for slides." });
+}
+
+function initTerminal() {
+  const lines = [
+    ["p", "$ "], ["c", "ponderosa run SAC_MEGA_dedup\n"],
+    ["d", "Dataset: SAC_MEGA_dedup\n  ibd         SAC_MEGA_phased_hapibd.ibd.gz\n  ibd_caller  hap-ibd\n  fam         SAC_MEGA_dedup.fam\n  map         genetic_hapibd.map\n  training    SAC_MEGA_sim_training.classif.pkl\n  king        sacmega_king.kin0\n  species     human (genome length 3545.0 cM)\n  filters     min_segment_length=3.0 cM, min_total_ibd=20.0 cM\n\nChecking inputs...\nFAM samples: 811   Map files: 1   Errors: 0   Warnings: 0\n"],
+    ["y", "Submitted job 26023551. Check on it with:  ponderosa status SAC_MEGA_dedup\n\n"],
+    ["p", "$ "], ["c", "ponderosa status SAC_MEGA_dedup\n"],
+    ["d", "State: COMPLETED   00:02:15\n  == 2/4 duplicate QC\n  == 3/4 ranked family trees\n  52 families (52 searched) reconstructed in 4.7 s\n  == 4/4 KING validation\n  Written: SAC_MEGA_dedup_close_relatives.tsv (103 close-relative calls)\n"],
+  ];
+  const pre = $("#term"); let timer;
+  const play = () => {
+    clearTimeout(timer); pre.replaceChildren(); let i = 0, j = 0, span = null;
+    const step = () => {
+      if (i >= lines.length) return;
+      const [cls, text] = lines[i]; if (!span) { span = el("span", { class: cls }); pre.append(span); }
+      const chunk = cls === "c" ? 1 : 6; span.textContent += text.slice(j, j + chunk); j += chunk;
+      if (j >= text.length) { i++; j = 0; span = null; }
+      timer = setTimeout(step, cls === "c" ? 38 : 8);
+    };
+    step();
+  };
+  const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !pre.textContent) play(); }), { threshold: .4 });
+  obs.observe($("#command")); $("#replay").onclick = play;
+}
+
+function initSac() {
+  const S = DATA.sacmega, o = S.original.agreement, d = S.dedup.agreement;
+  $("#sac-lede").textContent = `839 people from a Sacramento preterm-birth cohort, no recorded parents, simulation-trained classifier. The July run reported ${o.n} close relatives, 184 of them "full siblings". KING showed 153 of those were the same DNA under different IDs: a control sample repeated 16 times (120 pairs) and 12 duplicated samples (33 pairs). With the 28 extra copies removed, every remaining call agrees with KING.`;
+  stats($("#sac-stats"), [
+    ["samples", "839 → 811", "28 duplicate copies removed"],
+    ["close-relative calls", `${o.n} → ${d.n}`, "154 false sibling pairs gone"],
+    ["agree with KING (degree)", pct(d.agree, d.n), `${d.agree} of ${d.n} calls`],
+    ["KING relatives found", pct(S.recall.found, S.recall.king_close), `${S.recall.found} of ${S.recall.king_close}`],
+  ]);
+  const cat = (A, rel) => Object.entries(A.table).filter(([k]) => k.startsWith(rel + "|"));
+  const colorFor = chk => chk === "missing" ? css("--warn") : chk === "Dup/MZ" ? css("--dup") : css("--ok");
+  const row = (label, A, rel) => ({ label, value: cat(A, rel).reduce((s, [, n]) => s + n, 0), parts: cat(A, rel).map(([k, n]) => ({ n, label: { missing: "no KING row (duplicate cluster)", "Dup/MZ": "KING: same person", FS: "KING agrees", PO: "KING agrees", "2nd": "KING agrees" }[k.split("|")[1]] || k.split("|")[1], color: colorFor(k.split("|")[1]) })) });
+  bars($("#sac-bars"), [row("FS · July", o, "FS"), row("FS · deduplicated", d, "FS"), row("PO", d, "PO"), row("AV", d, "AV"), row("MHS", d, "MHS")], 184);
+  const t = el("table", {}, el("tr", {}, el("th", {}, "group"), el("th", { class: "num" }, "samples"), el("th", {}, "why removed")));
+  t.append(el("tr", {}, el("td", {}, "A · one sample ×16"), el("td", { class: "num" }, "16"), el("td", {}, "identical genomes, sex unknown, not in KING: likely a lab control")));
+  t.append(el("tr", {}, el("td", {}, "B · duplicate IDs"), el("td", { class: "num" }, "12"), el("td", {}, "KING Dup/MZ; drop list already in the lab's QC folder")));
+  t.append(el("tr", {}, el("td", {}, "remaining issue"), el("td", { class: "num" }, "1"), el("td", {}, `${S.recall.missed[0][0]}: fragmented IBD (3 KING 2nd-degree pairs called 3rd), a sample-quality problem`)));
+  $("#sac-removed").append(t);
+  // graph with a toggle between July and deduplicated
+  const host = $("#g-sac"); const tog = el("div", { style: "display:flex;gap:8px;margin-bottom:8px" });
+  const flag = new Set([...S.removed.groupA, ...S.removed.groupB]);
+  const asGraph = es => es.map(e => ({ ...e, rel: e.check === "Dup/MZ" || e.check === "missing" ? "DUP" : e.rel }));
+  const views = { "July (257 calls, duplicates included)": asGraph(S.original.edges), "Deduplicated (103 calls)": S.dedup.edges };
+  const box = el("div"); host.append(tog, box);
+  const show = k => { box.replaceChildren(); relGraph(box, views[k], { flagged: flag, flagLabel: "removed duplicate" }); tog.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.textContent === k)); };
+  Object.keys(views).forEach(k => { const b = el("button", { class: "tag", style: "background:none" }, k); b.onclick = () => show(k); tog.append(b); });
+  show("Deduplicated (103 calls)");
+}
+
+function initKg() {
+  const K = DATA.kg, host = $("#kg-body");
+  if (!K || K.status !== "done") {
+    host.append(el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Results pending. "), "The IBD for all 22 chromosomes is called (chromosome 4 was re-downloaded after the shared copy turned out corrupt). The evaluation fills in this section automatically when the HIVE export is built into the page: ", el("code", {}, "python presentation/build.py --export ponderosa_results_export")));
+    return;
+  }
+  const tot = K.by_type.reduce((a, r) => ({ n: a.n + r.n, f: a.f + r.found, d: a.d + r.degree_ok }), { n: 0, f: 0, d: 0 });
+  stats(host.appendChild(el("div", { class: "stats" })), [
+    ["samples", fmt(K.samples), "phased, GRCh37"],
+    ["documented relationships", fmt(K.documented), "between sequenced samples"],
+    ["found by PONDEROSA", pct(tot.f, tot.n), `${tot.f} of ${tot.n}`],
+    ["correct degree", pct(tot.d, tot.n), `${tot.d} of ${tot.n}`],
+  ]);
+  const t = el("table", {}, el("tr", {}, el("th", {}, "documented"), el("th", { class: "num" }, "pairs"), el("th", { class: "num" }, "found"), el("th", { class: "num" }, "correct degree"), el("th", { class: "num" }, "exact PO")));
+  K.by_type.forEach(r => t.append(el("tr", {}, el("td", {}, r.type), el("td", { class: "num" }, r.n), el("td", { class: "num" }, `${r.found} (${pct(r.found, r.n)})`), el("td", { class: "num" }, `${r.degree_ok} (${pct(r.degree_ok, r.n)})`), el("td", { class: "num" }, r.exact == null ? "" : `${r.exact} (${pct(r.exact, r.n)})`))));
+  const right = el("div", {}, el("h3", {}, "Close relatives not in the pedigree"), el("p", {}, `${fmt(K.undocumented_close)} first/second-degree calls involve pairs the pedigree does not list: candidate cryptic relatives (reanalyses of phase 3 have found unlisted relatives) or false positives.`),
+    el("div", { class: "tags" }, ...Object.entries(K.undocumented_by_call || {}).map(([k, v]) => el("span", { class: "tag" }, `${k}: ${v}`))));
+  host.append(el("div", { class: "two" }, el("div", {}, el("h3", {}, "By documented relationship"), t), right));
+  if (K.chromosomes && K.chromosomes.length) {
+    const mx = Math.max(...K.chromosomes.map(c => c[1]));
+    const b = el("div"); bars(b, K.chromosomes.map(([c, n]) => ({ label: "chr" + c, value: fmt(n), parts: [{ n, label: "hap-IBD segments", color: c === 21 ? css("--warn") : css("--av") }] })), mx);
+    host.append(el("details", {}, el("summary", { class: "muted", style: "cursor:pointer" }, "IBD segments per chromosome (chr21's excess is short pericentromeric segments removed by the 3 cM filter)"), b));
+  }
+  if (K.edges && K.edges.length) { host.append(el("h3", {}, "Close-relative calls vs the pedigree (editable)")); relGraph(host.appendChild(el("div")), K.edges); }
+}
+
+function initMac() {
+  const M = DATA.macaque;
+  const steps = [
+    ["1 · Protected inputs", "Source VCF, KING and maps copied read-only into PONDEROSA_MACAQUE_INPUT (checksummed); project folders never written."],
+    ["2 · Map rescaled", `The pyrho (LD-based) map totalled ${M.map.raw_cM} cM, ~8× shorter than pedigree maps. Scaled ×${M.map.factor} to ${fmt(M.map.scaled_cM)} cM; IBD segments went from ${fmt(M.segments.before)} to ${fmt(M.segments.after)}.`],
+    ["3 · Simulation training", `Ped-sim families from KING-unrelated founders on the macaque map; ${fmt(M.training_pairs)} labelled pairs, all five 2nd-degree types (sexes assigned through a sex-specific map form).`],
+    ["4 · Phasing errors", "GLIMPSE imputation fragments real IBD; perfectly phased simulations do not. Switch errors calibrated on KING parent–offspring pairs are added to the simulations before retraining."],
+  ];
+  $("#mac-steps").append(...steps.map(([t, d]) => el("div", { class: "card" }, el("b", {}, t), el("p", {}, d))));
+  const host = $("#mac-body");
+  const v1 = M.v1.agreement, v2 = M.v2 && M.v2.agreement;
+  stats(host.appendChild(el("div", { class: "stats" })), [
+    ["animals", "138", "no parents or sexes recorded"],
+    ["map length", `${M.map.raw_cM} → ${fmt(M.map.scaled_cM)} cM`, "rescaled to pedigree estimates"],
+    ["agree with KING · first run", pct(v1.agree, v1.n), `${v1.agree} of ${v1.n} close calls`],
+    v2 ? ["agree with KING · switch errors", pct(v2.agree, v2.n), `${v2.agree} of ${v2.n} close calls (rate ${M.switch_rate}/Mb)`] : ["retrained run", "pending", "calibrated switch errors"],
+  ]);
+  const left = el("div", {}, el("h3", {}, "First run vs KING"), tableFrom(v1.table), el("p", { class: "footnote", style: "margin-top:6px" }, "Three KING parent–offspring pairs were called aunt/uncle: the classifier saw less IBD than it was trained on, the signature of phasing errors."));
+  const right = v2 ? el("div", {}, el("h3", {}, `Retrained with ${M.switch_rate} switch errors / Mb`), tableFrom(v2.table)) :
+    el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Retrained run pending. "), "The calibration job measures the switch-error rate from KING parent–offspring pairs; retraining and the rerun fill this panel in.");
+  host.append(el("div", { class: "two" }, left, right));
+  if (M.calibration && M.calibration.length) host.append(el("details", {}, el("summary", { class: "muted", style: "cursor:pointer" }, "Switch-error calibration log"), el("div", { class: "tree" }, M.calibration.join("\n"))));
+  const edges = (M.v2 || M.v1).edges;
+  if (edges && edges.length) { host.append(el("h3", {}, "Close-relative calls vs KING (editable)")); relGraph(host.appendChild(el("div")), edges); }
+}
+
+function initAccuracy() {
+  const S = DATA.sacmega, K = DATA.kg, M = DATA.macaque;
+  const rows = [];
+  rows.push({ name: "SacMEGA · July (duplicates in)", ref: "KING", ...S.original.agreement, recall: null });
+  rows.push({ name: "SacMEGA · deduplicated", ref: "KING", ...S.dedup.agreement, recall: [S.recall.found, S.recall.king_close] });
+  if (K && K.status === "done") {
+    const close = K.by_type.filter(r => r.type === "PO" || r.type === "sibling" || r.type === "2nd");
+    const n = close.reduce((s, r) => s + r.n, 0), f = close.reduce((s, r) => s + r.found, 0), dg = close.reduce((s, r) => s + r.degree_ok, 0);
+    const docCalls = K.agreement ? K.agreement.n - (K.undocumented_close || 0) : null;
+    rows.push({ name: "1000 Genomes phase 3", ref: "pedigree", n: K.agreement ? K.agreement.n : null, agree: K.agreement ? K.agreement.agree : null, recall: [f, n], degreeOfFound: [dg, n] });
+  } else rows.push({ name: "1000 Genomes phase 3", ref: "pedigree", pending: true });
+  rows.push({ name: "Macaques · first run", ref: "KING", ...M.v1.agreement, recall: null });
+  if (M.v2) rows.push({ name: "Macaques · with switch errors", ref: "KING", ...M.v2.agreement, recall: null });
+  else rows.push({ name: "Macaques · with switch errors", ref: "KING", pending: true });
+  const t = el("table", {}, el("tr", {}, el("th", {}, "dataset"), el("th", {}, "check"), el("th", { class: "num" }, "close calls"), el("th", { class: "num" }, "precision (degree agrees)"), el("th", { class: "num" }, "recall (relatives found)")));
+  rows.forEach(r => t.append(el("tr", {}, el("td", {}, r.name), el("td", {}, r.ref),
+    el("td", { class: "num" }, r.pending ? "pending" : fmt(r.n)),
+    el("td", { class: "num " + (r.pending ? "" : r.agree / r.n > .9 ? "good" : r.agree / r.n > .7 ? "warnc" : "bad") }, r.pending || r.n == null ? "–" : `${pct(r.agree, r.n)} (${r.agree}/${r.n})`),
+    el("td", { class: "num" }, r.recall ? `${pct(r.recall[0], r.recall[1])} (${r.recall[0]}/${r.recall[1]})` : "–"))));
+  $("#acc-table").append(t);
+  const b = el("div", { style: "margin-top:10px" });
+  bars(b, rows.filter(r => !r.pending && r.n).map(r => ({ label: r.name, value: pct(r.agree, r.n), parts: [{ n: r.agree, label: "agrees", color: css("--ok") }, { n: r.n - r.agree, label: "disagrees", color: css("--dup") }].map(p => ({ ...p, n: 100 * p.n / r.n })) })), 100);
+  $("#acc-bars").append(b);
+}
+
+function initTakeaways() {
+  const M = DATA.macaque;
+  const T = [
+    ["Check the samples first", "SacMEGA's apparent errors were 154 pairs of duplicated DNA. Duplicate QC and KING cross-checks belong at the start of every run."],
+    ["Calls are right once inputs are clean", "After deduplication every SacMEGA close-relative call agreed with KING, and 97% of KING's close relatives were found."],
+    ["Maps must be on the right scale", "An LD-based macaque map ~8× too short hid almost all real IBD (1,841 vs 134,053 segments). Rescale LD maps to a pedigree-based length."],
+    ["Train on data that looks like yours", "Simulated families are perfectly phased; imputed data are not. Matching phasing error in training is what transfers the classifier to real animals."],
+    ["Degree from KING, type from PONDEROSA", "KING is robust for degree; PONDEROSA adds the specific relationship (aunt vs half-sister vs grandparent) and whole family trees."],
+    ["One command per dataset", "ponderosa run checks inputs and submits the full pipeline; species: macaque adapts it to non-human genomes."],
+  ];
+  $("#takeaways-cards").append(...T.map(([t, d]) => el("div", { class: "card" }, el("b", {}, t), el("p", {}, d))));
+}
+
+$("#built").textContent = "built " + (DATA ? DATA.built : "");
+if (DATA.sacmega.anonymized) $("#anon-note").textContent = "SacMEGA sample IDs are replaced with neutral labels (S001…) on this page.";
+initNav(); initFeatures(); initPipeline(); initTerminal(); initSac(); initKg(); initMac(); initAccuracy(); initTakeaways();
+</script>
+</body>
+</html>

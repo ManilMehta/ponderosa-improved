@@ -466,3 +466,7 @@ This program is distributed in the hope that it will be useful, but WITHOUT ANY 
 ## Support
 
 For questions, bug reports, or feature requests, please open an issue on the [GitHub repository](https://github.com).
+
+## Results presentation
+
+See [presentation/](presentation/): open `presentation/index.html` for the SacMEGA, 1000 Genomes and macaque results.
