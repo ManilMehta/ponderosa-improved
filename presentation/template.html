@@ -268,7 +268,7 @@ tr.hl td { background: rgba(240,110,97,.08); }
     <section id="macnew"><div class="inner">
       <p class="eyebrow">Macaques · new data</p>
       <h2>Sexes and birth dates arrived: first checks on run 2's calls</h2>
-      <p class="lede">The colony sheet gives sex and date of birth for 140 animals, including all 117 that share IBD with another animal (92 female, 48 male). Before any rerun, it already lets us check PONDEROSA's and KING's calls for plausibility.</p>
+      <p class="lede">The colony sheet gives sex and date of birth for all 138 animals in the dataset (90 female, 48 male; two further animals were dropped earlier for poor data). Before any rerun, it already lets us check PONDEROSA's and KING's calls for plausibility.</p>
       <div class="cards" id="macnew-cards"></div>
       <div id="macnew-table"></div>
     </div></section>
@@ -887,7 +887,7 @@ function initNonHuman() {
     el("p", { class: "footnote", style: "margin-top:10px" }, "Overall: PONDEROSA is ready to run on non-human data and to produce candidate relatives, but its macaque accuracy is not yet measured against a real pedigree, so calls should be treated as hypotheses."));
   const N = [
     ["Check against the colony pedigree.", "Load CNPRC breeding records into the pedigree viewer: it scores PONDEROSA and KING on the same pairs and settles the 85 disputed calls."],
-    ["Run 4 with the new sexes and birth dates.", "Received for all 117 animals with IBD. Sex constrains who can be a father or mother; age separates half-sibling, aunt/uncle and grandparent. A 5-minute rerun, no retraining."],
+    ["Run 4 with the new sexes and birth dates.", "Received for all 138 animals. Sex constrains who can be a father or mother; age separates half-sibling, aunt/uncle and grandparent. A 5-minute rerun, no retraining."],
     ["Check whether disputed pairs cluster on a few animals.", "One low-quality sample caused all of SacMEGA's misses. Imputation quality (coverage, GLIMPSE INFO) per animal would show the same here."],
     ["Train with the pedigree, not just simulations.", "Once true relationships are known, PONDEROSA can train on real macaque pairs, which carry the real imputation noise."],
     ["Use a pedigree-based macaque map.", "The rescaling to 2,357 cM fixed the total length but keeps the LD map's local shape; a pedigree map would fix both."],
