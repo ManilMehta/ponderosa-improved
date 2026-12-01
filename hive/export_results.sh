@@ -17,7 +17,7 @@ for run in SAC_Mega_Deduplicated SAC_Mega_Original; do
        $S/$run/outputs/*duplicate_like_*.tsv $S/$run/outputs/*_pairs.txt $S/$run/removed_samples.txt $S/$run/ponderosa.yaml
 done
 K=KG_PHASE3/outputs
-grab 1000genomes_phase3 $K/KG_PHASE3_evaluation.txt $K/KG_PHASE3_vs_documented.tsv KG_PHASE3/documented_relationships.tsv \
+grab 1000genomes_phase3 $(ls -t logs/kg3_finish_*.out logs/kg3_finish_*.err 2>/dev/null | head -2) $K/KG_PHASE3_evaluation.txt $K/KG_PHASE3_vs_documented.tsv KG_PHASE3/documented_relationships.tsv \
      $K/KG_PHASE3_undocumented_close_calls.tsv $K/*pedigree_summary.tsv $K/*pedigrees.json $K/*pedigrees.html \
      $K/*duplicate_like_*.tsv $K/*validation_counts.tsv $K/*close_relatives.tsv KG_PHASE3/ponderosa.yaml
 [[ -f $K/KG_PHASE3_pairs.txt ]] && awk -F'\t' 'NR==1 || $3=="1st" || $3=="2nd" || $3=="3rd"' $K/KG_PHASE3_pairs.txt > $E/1000genomes_phase3/KG_PHASE3_pairs_close.tsv
@@ -30,7 +30,7 @@ for v in outputs outputs_v1_no_switch_errors; do
 done
 grab macaque/run_info macaque_work/map_scaling.txt macaque_work/switch_rate.txt macaque_work/*training_metadata.json \
      MACAQUE_140/ponderosa.yaml $(ls -t logs/mac_calibrate_*.out 2>/dev/null | head -1) \
-     $(ls -t logs/mac_simtrain_*.out logs/mac_finish_*.out 2>/dev/null | head -2)
+     $(ls -t logs/mac_simtrain_*.out logs/mac_finish_*.out logs/mac_finish_*.err 2>/dev/null | head -3)
 python - <<'PY' > $E/macaque/run_info/king_close_recall.txt 2>&1
 import pandas as pd
 from ponderosa.validation import read_king_table

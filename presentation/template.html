@@ -593,6 +593,13 @@ function initKg() {
   if (K.edges && K.edges.length) { host.append(el("h3", {}, "Close-relative calls vs the pedigree (editable)")); relGraph(host.appendChild(el("div")), K.edges); }
 }
 
+function recallTable(R) {
+  const t = el("table", {}, el("tr", {}, el("th", {}, "KING"), ...R.cols.map(c => el("th", { class: "num" }, c.replace("_", " ")))));
+  Object.entries(R.table).forEach(([k, r]) => t.append(el("tr", {}, el("td", {}, k), ...R.cols.map(c => {
+    const ok = CHECKDEG[k] === DEG[c]; return el("td", { class: "num" + (ok && r[c] ? " good" : "") }, r[c] ?? 0); }))));
+  return t;
+}
+
 function initMac() {
   const M = DATA.macaque;
   const steps = [
@@ -607,12 +614,15 @@ function initMac() {
   stats(host.appendChild(el("div", { class: "stats" })), [
     ["animals", "138", "no parents or sexes recorded"],
     ["map length", `${M.map.raw_cM} → ${fmt(M.map.scaled_cM)} cM`, "rescaled to pedigree estimates"],
+    ...(M.v1.recall ? [["KING relatives found · first run", pct(M.v1.recall.found, M.v1.recall.total), `${M.v1.recall.found} of ${M.v1.recall.total} at the right degree`]] : []),
     ["agree with KING · first run", pct(v1.agree, v1.n), `${v1.agree} of ${v1.n} close calls`],
-    v2 ? ["agree with KING · switch errors", pct(v2.agree, v2.n), `${v2.agree} of ${v2.n} close calls (rate ${M.switch_rate}/Mb)`] : ["retrained run", "pending", "calibrated switch errors"],
+    v2 ? ["agree with KING · switch errors", pct(v2.agree, v2.n), `${v2.agree} of ${v2.n} close calls (rate ${M.switch_rate}/Mb)`] : ["retrained run", "pending", M.switch_rate != null ? `rate calibrated: ${M.switch_rate}/Mb` : "calibrated switch errors"],
   ]);
-  const left = el("div", {}, el("h3", {}, "First run vs KING"), tableFrom(v1.table), el("p", { class: "footnote", style: "margin-top:6px" }, "Three KING parent–offspring pairs were called aunt/uncle: the classifier saw less IBD than it was trained on, the signature of phasing errors."));
+  const left = el("div", {}, el("h3", {}, "First run vs KING"), tableFrom(v1.table), el("p", { class: "footnote", style: "margin-top:6px" }, "Three KING parent–offspring pairs were called aunt/uncle: the classifier saw less IBD than it was trained on, the signature of phasing errors."),
+    ...(M.v1.recall ? [el("h3", { style: "margin-top:14px" }, "Where KING's relatives went"), recallTable(M.v1.recall),
+      el("p", { class: "footnote", style: "margin-top:6px" }, "Most KING 2nd-degree pairs were called 3rd or 4th degree: fragmented IBD makes relatives look more distant. Part of KING's 2nd-degree excess may also be background relatedness in a closed colony, which inflates KING kinship.")] : []));
   const right = v2 ? el("div", {}, el("h3", {}, `Retrained with ${M.switch_rate} switch errors / Mb`), tableFrom(v2.table)) :
-    el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Retrained run pending. "), "The calibration job measures the switch-error rate from KING parent–offspring pairs; retraining and the rerun fill this panel in.");
+    el("div", { class: "pending" }, el("b", { style: "color:var(--ink)" }, "Retrained run pending. "), M.switch_rate != null ? `Calibration done: ${M.switch_rate} switch errors per Mb makes simulated parent–offspring pairs look like the real KING ones (more, shorter segments). Retraining with that rate and rerunning PONDEROSA fills this panel in.` : "The calibration job measures the switch-error rate from KING parent–offspring pairs; retraining and the rerun fill this panel in.");
   host.append(el("div", { class: "two" }, left, right));
   if (M.calibration && M.calibration.length) host.append(el("details", {}, el("summary", { class: "muted", style: "cursor:pointer" }, "Switch-error calibration log"), el("div", { class: "tree" }, M.calibration.join("\n"))));
   const edges = (M.v2 || M.v1).edges;
@@ -630,8 +640,8 @@ function initAccuracy() {
     const docCalls = K.agreement ? K.agreement.n - (K.undocumented_close || 0) : null;
     rows.push({ name: "1000 Genomes phase 3", ref: "pedigree", n: K.agreement ? K.agreement.n : null, agree: K.agreement ? K.agreement.agree : null, recall: [f, n], degreeOfFound: [dg, n] });
   } else rows.push({ name: "1000 Genomes phase 3", ref: "pedigree", pending: true });
-  rows.push({ name: "Macaques · first run", ref: "KING", ...M.v1.agreement, recall: null });
-  if (M.v2) rows.push({ name: "Macaques · with switch errors", ref: "KING", ...M.v2.agreement, recall: null });
+  rows.push({ name: "Macaques · first run", ref: "KING", ...M.v1.agreement, recall: M.v1.recall ? [M.v1.recall.found, M.v1.recall.total] : null });
+  if (M.v2) rows.push({ name: "Macaques · with switch errors", ref: "KING", ...M.v2.agreement, recall: M.v2.recall ? [M.v2.recall.found, M.v2.recall.total] : null });
   else rows.push({ name: "Macaques · with switch errors", ref: "KING", pending: true });
   const t = el("table", {}, el("tr", {}, el("th", {}, "dataset"), el("th", {}, "check"), el("th", { class: "num" }, "close calls"), el("th", { class: "num" }, "precision (degree agrees)"), el("th", { class: "num" }, "recall (relatives found)")));
   rows.forEach(r => t.append(el("tr", {}, el("td", {}, r.name), el("td", {}, r.ref),

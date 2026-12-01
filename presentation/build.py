@@ -186,6 +186,31 @@ def thousand_genomes(export: Path | None) -> dict | None:
     }
 
 
+def king_recall(counts_path):
+    """Parse the KING-vs-PONDEROSA cross-tab at the top of *_validation_counts.tsv.
+    Returns {king_type: {pred: n}} plus found/total for 1st+2nd-degree KING pairs (Dup/MZ excluded)."""
+    if counts_path is None or not Path(counts_path).exists():
+        return None
+    lines = Path(counts_path).read_text().splitlines()
+    try:
+        h = next(i for i, l in enumerate(lines) if l.strip().startswith("pred_rel"))
+    except StopIteration:
+        return None
+    cols = lines[h].split()[1:]
+    cols = [c for c in " ".join(cols).replace("not found", "not_found").split()]
+    rows = {}
+    for l in lines[h + 2:]:
+        if not l.strip():
+            break
+        parts = l.split()
+        rows[parts[0]] = dict(zip(cols, map(int, parts[1:])))
+    deg = {"PO": "1st", "FS": "1st", "AV": "2nd", "PHS": "2nd", "MHS": "2nd", "PGP": "2nd", "MGP": "2nd", "GP": "2nd", "HS": "2nd"}
+    kdeg = {"PO": "1st", "FS": "1st", "2nd": "2nd"}
+    found = sum(n for k, r in rows.items() if k in kdeg for c, n in r.items() if deg.get(c) == kdeg[k])
+    total = sum(sum(r.values()) for k, r in rows.items() if k in kdeg)
+    return {"table": rows, "cols": cols, "found": found, "total": total}
+
+
 def macaque(export: Path | None) -> dict:
     out = {
         "samples": 138,
@@ -209,10 +234,15 @@ def macaque(export: Path | None) -> dict:
     if v1 is not None:
         e = edges_from(read_tsv(v1), check_col="king_InfType")
         out["v1"] = {"edges": e, "agreement": agreement(e), "table": agreement(e)["table"]}
+    rec_file = d / "run_info" / "king_close_recall.txt"   # computed from the current outputs/ at export time
+    retrained = (d / "outputs" / "switch_rate_used.txt").exists()
+    if not retrained:
+        out["v1"]["recall"] = king_recall(rec_file)
     v2 = first(d / "outputs", "*prediction_vs_king.tsv")
     if v2 is not None and (d / "outputs" / "switch_rate_used.txt").exists():
         e = edges_from(read_tsv(v2), check_col="king_InfType")
-        out["v2"] = {"edges": e, "agreement": agreement(e), "table": agreement(e)["table"]}
+        out["v2"] = {"edges": e, "agreement": agreement(e), "table": agreement(e)["table"],
+                     "recall": king_recall(rec_file)}
         out["trees"] = pedigree_examples(first(d / "outputs", "*pedigrees.json"))
     elif v1 is not None:
         out["trees"] = pedigree_examples(first(d / "outputs_v1_no_switch_errors", "*pedigrees.json"))
