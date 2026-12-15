@@ -84,3 +84,20 @@ def test_cli_does_not_override_yaml_ibd_caller(tmp_path):
     assert c.output.write_training is True
     c2 = PonderosaConfig.from_cli_and_yaml({"config": cfg, "ibd_caller": "phasedibd"})
     assert c2.files.ibd_caller == "phasedibd"
+
+
+def test_king_validation_with_no_predictions(tmp_path):
+    """A cohort with no close relatives must produce empty validation tables, not a KeyError."""
+    import pandas as pd
+    from ponderosa.validation import write_king_validation_outputs
+
+    pred = tmp_path / "empty_close_relatives.tsv"
+    pred.write_text("id1\tid2\tdegree\tpred_rel\tprob\tibd1\tibd2\tn\n")
+    king = tmp_path / "k.kin0"
+    king.write_text("#IID1\tIID2\tNSNP\tHETHET\tIBS0\tKINSHIP\nA\tB\t100\t0.1\t0.04\t0.0226\n")
+
+    joined_p, counts_p, missing_p = write_king_validation_outputs(pred, king, str(tmp_path / "OUT"))
+    for p in (joined_p, counts_p, missing_p):
+        assert p.exists()
+    assert len(pd.read_csv(joined_p, sep="\t")) == 0
+    assert "pred_rel" in pd.read_csv(joined_p, sep="\t").columns

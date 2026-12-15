@@ -160,6 +160,12 @@ def compare_predictions_to_king(
     if missing:
         raise ValueError(f"Prediction file missing required columns: {', '.join(missing)}")
 
+    king_cols = ["king_InfType", "king_Kinship", "king_IBD1Seg", "king_IBD2Seg", "king_PropIBD"]
+    if predictions.empty:
+        # No predictions to validate (e.g. a cohort with no close relatives): keep the columns so
+        # the counts and missing-pair tables are written as empty files instead of raising.
+        return pd.DataFrame(columns=list(predictions.columns) + king_cols)
+
     lookup = _king_lookup(king)
     rows = []
     for _, pred_row in predictions.iterrows():
