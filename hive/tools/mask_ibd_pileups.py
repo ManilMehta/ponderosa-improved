@@ -26,10 +26,13 @@ ap.add_argument("--bin-mb", type=float, default=1.0)
 ap.add_argument("--factor", type=float, default=5.0)
 ap.add_argument("--min-cm", type=float, default=3.0)
 ap.add_argument("--max-masked-frac", type=float, default=0.5)
+ap.add_argument("--regions", type=Path, help="masked_regions.tsv from an earlier run (chrom start end): use these "
+                "regions instead of finding hotspots, e.g. for a small sample on the same genome build")
 a = ap.parse_args()
 a.out_dir.mkdir(parents=True, exist_ok=True)
 B = int(a.bin_mb * 1e6)
 regions, summary = [], []
+given = pd.read_csv(a.regions, sep="\t") if a.regions else None
 
 for f in a.files:
     out = a.out_dir / f.name
@@ -47,7 +50,12 @@ for f in a.files:
         np.add.at(cov, s[big] // B, 1); np.add.at(cov, e[big] // B + 1, -1)   # difference array
         cov = np.cumsum(cov)[:nb]
         med = np.median(cov[cov > 0]) if (cov > 0).any() else 0
-        flag = cov > a.factor * max(med, 1)
+        if given is not None:
+            flag = np.zeros(nb, dtype=bool)
+            for _, r in given[given.chrom.astype(str) == str(chrom)].iterrows():
+                flag[int(r.start) // B: min(nb, int(np.ceil(r.end / B)))] = True
+        else:
+            flag = cov > a.factor * max(med, 1)
         # masked bp in each segment = overlap with flagged windows
         fb = np.flatnonzero(flag)
         masked = np.zeros(len(g))
