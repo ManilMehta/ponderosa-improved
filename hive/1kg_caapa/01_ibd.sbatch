@@ -22,9 +22,9 @@ VCF=$SRC/1000_genomes_cappa_chr$C.vcf.gz; MAP=$W/ref/maps/map.chr$C.map
 echo "[$(date)] chr$C: filtering"
 # CAAPA freeze 3 contains some repeated records (same position and alleles); hap-IBD rejects
 # duplicate markers, so keep only the first record at each position.
-bcftools view -m2 -M2 -v snps -q 0.05:minor -Ou "$VCF" | tee >(bcftools view -H - | wc -l > $W/vcf/chr$C.n_before) \
+bcftools view -m2 -M2 -v snps -q 0.05:minor -Ou "$VCF" \
   | bcftools norm -d all -Oz -o $W/vcf/chr$C.maf05.vcf.gz 2> $W/vcf/chr$C.norm.log
-echo "chr$C SNVs kept: $(bcftools view -H $W/vcf/chr$C.maf05.vcf.gz | wc -l) (before removing duplicates: $(cat $W/vcf/chr$C.n_before))"
+echo "chr$C SNVs kept: $(bcftools view -H $W/vcf/chr$C.maf05.vcf.gz | wc -l)  [norm: $(grep -i "lines" $W/vcf/chr$C.norm.log | tail -1)]"
 echo "[$(date)] chr$C: hap-IBD"
 java -Xmx10g -jar "$HAPIBD_JAR" gt=$W/vcf/chr$C.maf05.vcf.gz map="$MAP" \
      nthreads=${SLURM_CPUS_PER_TASK:-2} out=$W/ibd/kgc.chr$C > $W/ibd/kgc.chr$C.stdout
