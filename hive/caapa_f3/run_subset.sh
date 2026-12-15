@@ -5,6 +5,8 @@ set -euo pipefail
 cd /quobyte/bmhenngrp/$USER/ponderosa_v3_run && source venv/bin/activate
 N=${1:?name, e.g. HIMBA}; P=${2:?ID prefix, e.g. HMB}
 H=ponderosa-improved/hive
+# make `module` available in a non-interactive shell (HIVE uses Lmod)
+for f in /etc/profile.d/lmod.sh /etc/profile.d/modules.sh /usr/share/lmod/lmod/init/bash; do [[ -f $f ]] && source $f && break; done
 module load bcftools 2>/dev/null || true
 [[ -f kgc_work/ref/maps/map.chr22.map ]] || bash $H/1kg_caapa/00_maps.sh
 [[ -f kgc_work/ibd_masked/masked_regions.tsv ]] || { echo "ERROR: need kgc_work/ibd_masked/masked_regions.tsv from the 1000 Genomes run"; exit 1; }

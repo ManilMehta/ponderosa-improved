@@ -20,10 +20,16 @@ ap.add_argument("--classifier", required=True)
 ap.add_argument("--metadata", default="/quobyte/bmhenngrp/from-lssc0/data/genomes/2025_CAAPA_Freeze2B/CAAPA2_frz2_IDs_metadata_Oct2025_nodup.txt")
 ap.add_argument("--src", default="/quobyte/bmhenngrp/from-lssc0/data/genomes/caapa_freeze3")
 ap.add_argument("--min-total-ibd", type=float, default=50)
+ap.add_argument("--sample-list", default="/quobyte/bmhenngrp/from-lssc0/projects/macaques/Macaque_140/for_manil/sample_list.txt")
 a = ap.parse_args()
 out = Path(a.name); out.mkdir(exist_ok=True)
 bcf = Path(a.src) / "20260518_Freeze3.BiallelicSNPs.nosingletons.shapeit5.chr22.bcf"
-allids = subprocess.run(["bcftools", "query", "-l", str(bcf)], capture_output=True, text=True, check=True).stdout.split()
+import shutil
+if shutil.which("bcftools"):
+    allids = subprocess.run(["bcftools", "query", "-l", str(bcf)], capture_output=True, text=True, check=True).stdout.split()
+else:   # bcftools not on PATH (e.g. `module` unavailable): freeze 3's sample list, identical to the BCF header
+    allids = Path(a.sample_list).read_text().split()
+    print(f"bcftools not on PATH: using {a.sample_list} ({len(allids)} samples)")
 if a.ids:
     want = set(Path(a.ids).read_text().split())
     ids = [s for s in allids if s in want]
