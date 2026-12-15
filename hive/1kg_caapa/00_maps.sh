@@ -16,7 +16,8 @@ if [[ ! -f $W/ref/maps/.done_$BUILD ]]; then
   curl -fsSL --retry 3 -o $ZIP https://bochet.gcc.biostat.washington.edu/beagle/genetic_maps/plink.$BUILD.map.zip
   unzip -q -o $ZIP -d $W/ref/raw
   for c in $(seq 1 22); do
-    f=$(ls $W/ref/raw/plink.chr$c.$BUILD.map)
+    f=$(find $W/ref/raw -type f \( -name "plink.chr$c.$BUILD.map" -o -name "*chr${c}.*map" -o -name "*chr${c}_*map" \) | head -1)
+    [[ -n "$f" ]] || { echo "ERROR: no map for chr$c in the zip; contents:"; find $W/ref/raw -type f | head; exit 1; }
     pre=""; [[ $CHR == chr* ]] && pre="chr"
     awk -v c="$pre$c" 'BEGIN{OFS="\t"}{$1=c; print}' "$f" > $W/ref/maps/map.chr$c.map
   done
