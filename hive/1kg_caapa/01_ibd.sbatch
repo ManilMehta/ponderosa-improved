@@ -22,7 +22,11 @@ VCF=$SRC/1000_genomes_cappa_chr$C.vcf.gz; MAP=$W/ref/maps/map.chr$C.map
 echo "[$(date)] chr$C: filtering"
 # CAAPA freeze 3 contains some repeated records (same position and alleles); hap-IBD rejects
 # duplicate markers, so keep only the first record at each position.
-bcftools view -m2 -M2 -v snps -q 0.05:minor -Ou "$VCF" \
+# Use only SNPs inside the genetic map's range: outside it (e.g. the first ~4 Mb of GRCh38 chr22)
+# hap-IBD has to extrapolate cM positions, which produced tens of thousands of false long segments.
+RANGE=$(awk 'NR==1{c=$1; s=$4} {e=$4} END{print c":"s"-"e}' "$MAP")
+echo "chr$C: keeping SNPs within the map range $RANGE"
+bcftools view -t "$RANGE" -m2 -M2 -v snps -q 0.05:minor -Ou "$VCF" \
   | bcftools norm -d all -Oz -o $W/vcf/chr$C.maf05.vcf.gz 2> $W/vcf/chr$C.norm.log
 echo "chr$C SNVs kept: $(bcftools view -H $W/vcf/chr$C.maf05.vcf.gz | wc -l)  [norm: $(grep -i "lines" $W/vcf/chr$C.norm.log | tail -1)]"
 echo "[$(date)] chr$C: hap-IBD"
