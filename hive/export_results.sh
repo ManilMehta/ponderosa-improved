@@ -26,7 +26,7 @@ K=KG_CAAPA/outputs
 mkdir -p $E/1000genomes_caapa
 grab 1000genomes_caapa $(ls -t logs/kgc_finish_*.out logs/kgc_finish_*.err 2>/dev/null | head -2) $K/KG_CAAPA_evaluation.txt $K/KG_CAAPA_vs_documented.tsv KG_CAAPA/documented_relationships.tsv \
      $K/KG_CAAPA_undocumented_close_calls.tsv $K/*pedigree_summary.tsv $K/*pedigrees.json $K/*pedigrees.html \
-     $K/*duplicate_like_*.tsv KG_CAAPA/ponderosa.yaml kgc_work/ref/build.txt
+     $K/*duplicate_like_*.tsv KG_CAAPA/ponderosa.yaml kgc_work/ref/build.txt kgc_work/ibd_masked/masked_regions.tsv kgc_work/ibd_masked/mask_summary.tsv
 [[ -f $K/KG_CAAPA_pairs.txt ]] && awk -F'\t' 'NR==1 || $3=="1st" || $3=="2nd" || $3=="3rd"' $K/KG_CAAPA_pairs.txt > $E/1000genomes_caapa/KG_CAAPA_pairs_close.tsv
 grep -h "IBD segments\|SNVs kept" logs/kgc_ibd_*.out 2>/dev/null > $E/1000genomes_caapa/ibd_per_chromosome.txt
 for v in outputs outputs_v1_no_switch_errors; do

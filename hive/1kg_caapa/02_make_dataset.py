@@ -17,6 +17,7 @@ ap.add_argument("--src", default="/quobyte/bmhenngrp/from-lssc0/projects/macaque
 ap.add_argument("--ped", default="/quobyte/bmhenngrp/from-lssc0/reference/1000G_Phase3_hg37/1000G_Phase3_vcfs/all_chrom_vcfs/integrated_call_samples_v3.20200731.ALL.ped")
 ap.add_argument("--min-total-ibd", type=float, default=50)
 ap.add_argument("--out", default="KG_CAAPA")
+ap.add_argument("--ibd-dir", default="kgc_work/ibd_masked", help="hap-IBD files to use (masked by default)")
 a = ap.parse_args()
 src, out = Path(a.src), Path(a.out)
 out.mkdir(exist_ok=True)
@@ -69,7 +70,7 @@ def link(srcf, name):
     os.symlink(Path(srcf).resolve(), d)
 n = 0
 for c in range(1, 23):
-    f = Path(f"kgc_work/ibd/kgc.chr{c}.ibd.gz")
+    f = Path(a.ibd_dir) / f"kgc.chr{c}.ibd.gz"
     if f.exists():
         link(f, f.name); n += 1
     link(f"kgc_work/ref/maps/map.chr{c}.map", f"map.chr{c}.map")

@@ -12,6 +12,8 @@ set -euo pipefail
 cd /quobyte/bmhenngrp/$USER/ponderosa_v3_run
 source venv/bin/activate
 H=ponderosa-improved/hive
-python $H/1kg_caapa/02_make_dataset.py --classifier inputs/SAC_MEGA_sim_training.classif.pkl
+# drop IBD pile-ups (MHC, centromeres, inversions, segmental duplications); originals kept in kgc_work/ibd
+python ponderosa-improved/hive/tools/mask_ibd_pileups.py --out-dir kgc_work/ibd_masked kgc_work/ibd/kgc.chr*.ibd.gz
+python $H/1kg_caapa/02_make_dataset.py --classifier inputs/SAC_MEGA_sim_training.classif.pkl --ibd-dir kgc_work/ibd_masked
 ponderosa run KG_CAAPA --local
 python $H/1kg_phase3/03_evaluate.py KG_CAAPA | tee KG_CAAPA/outputs/KG_CAAPA_evaluation.txt
