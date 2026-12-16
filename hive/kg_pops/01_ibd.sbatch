@@ -29,10 +29,14 @@ echo "[$(date)] chr$C: plink2 --keep $N, map range $C:$RANGE"
 plink2 --vcf "$VCF" --keep "$KEEP" --chr $C --from-bp ${RANGE%-*} --to-bp ${RANGE#*-} \
        --max-alleles 2 --snps-only just-acgt --set-all-var-ids '@:#' --rm-dup force-first \
        --maf 0.05 --export vcf bgz --threads ${SLURM_CPUS_PER_TASK:-2} --out $W/vcf/chr$C
-# hap-IBD needs phase: stop loudly rather than produce silent nonsense
+# hap-IBD needs phase: stop loudly rather than produce silent nonsense.
+# pipefail is off for these two: `head -1` and `grep -m1` exit early and SIGPIPE the zcat feeding them.
+set +o pipefail
 GT=$(zcat $W/vcf/chr$C.vcf.gz | grep -v '^#' | head -1 | cut -f10)
+NSAMP=$(zcat $W/vcf/chr$C.vcf.gz | grep -m1 '^#CHROM' | cut -f10- | wc -w)
+set -o pipefail
 [[ "$GT" == *"|"* ]] || { echo "ERROR: plink2 wrote unphased genotypes ($GT). Re-extract with bcftools view -S instead."; exit 1; }
-echo "chr$C samples: $(zcat $W/vcf/chr$C.vcf.gz | grep -m1 '^#CHROM' | cut -f10- | wc -w), SNVs: $(zcat $W/vcf/chr$C.vcf.gz | grep -vc '^#'), phase OK ($GT)"
+echo "chr$C samples: $NSAMP, SNVs: $(zcat $W/vcf/chr$C.vcf.gz | grep -vc '^#'), phase OK ($GT)"
 echo "[$(date)] chr$C: hap-IBD"
 java -Xmx10g -jar "$HAPIBD_JAR" gt=$W/vcf/chr$C.vcf.gz map="$MAP" \
      nthreads=${SLURM_CPUS_PER_TASK:-2} out=$W/ibd/kgp.chr$C > $W/ibd/kgp.chr$C.stdout
