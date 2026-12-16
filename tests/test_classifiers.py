@@ -183,11 +183,13 @@ class TestHaplotypeScoreClassifier:
         assert X_train.shape[0] == y.shape[0] * 2
         assert np.array_equal(y_train, np.array(["GPAV", "HS", "Phase error", "Phase error"]))
 
+        # Each (h1, h2) and (h1_err, h2_err) pair is sorted max-first so the
+        # classifier is invariant to which haplotype is labelled 1 or 2.
         X_expected = np.array([
-            [0, 1],
-            [4, 5],
-            [2, 3],
-            [6, 7]
+            [1, 0],
+            [5, 4],
+            [3, 2],
+            [7, 6]
         ])
 
         assert np.array_equal(X_expected, X_train)

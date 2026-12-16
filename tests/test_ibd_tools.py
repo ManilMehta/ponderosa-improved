@@ -13,9 +13,12 @@ BASIC_SEGMENTS = np.array([
             [2, 0, 50, 1, 1]
         ])
 
+# ibd_sharing_stats reports H1 and H2 as fractions of HTOT (total haplotype-
+# assignable IBD, here 95 cM), not as raw cM.
 BASIC_SEGMENTS_TRUTH = {
-    "H1": 80,
-    "H2": 80,
+    "H1": 80 / 95,
+    "H2": 80 / 95,
+    "HTOT": 95,
     "N": 3,
     "N2": 1,
     "IBD1": 95,
@@ -44,4 +47,4 @@ class TestProcessPairs:
         ibd_stats = processed.ibd_sharing_stats(df)
 
         for key, val in BASIC_SEGMENTS_TRUTH.items():
-            assert ibd_stats[getattr(Features, key)] == val
+            assert ibd_stats[getattr(Features, key)] == pytest.approx(val)
