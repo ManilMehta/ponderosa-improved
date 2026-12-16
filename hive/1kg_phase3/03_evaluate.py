@@ -26,11 +26,16 @@ po = tr[tr.documented == "PO"]
 if len(po):
     print(f"  PO called exactly PO: {(po.ponderosa_call == 'PO').mean():.1%}")
 print("\nDocumented (rows) vs PONDEROSA call (columns):")
-print(pd.crosstab(tr.documented, tr.ponderosa_call).to_string())
+print(pd.crosstab(tr.documented, tr.ponderosa_call).to_string() if len(tr)
+      else "  (no documented relationships between two sequenced people)")
 
 close = p[p.degree.isin(["1st", "2nd"])]
 doc = {key(a, b) for a, b in zip(tr.id1, tr.id2)}
-extra = close[[key(a, b) not in doc for a, b in zip(close.id1, close.id2)]]
+# a plain list index on an empty frame selects columns, not rows, so force a boolean Series
+mask = pd.Series([key(a, b) not in doc for a, b in zip(close.id1, close.id2)],
+                 index=close.index, dtype=bool)
+extra = close[mask]
 print(f"\nPONDEROSA 1st/2nd-degree calls not documented: {len(extra)}")
-print(extra.pred_rel.value_counts().to_string())
+if len(extra):
+    print(extra.pred_rel.value_counts().to_string())
 extra.to_csv(d / "outputs" / f"{d.name}_undocumented_close_calls.tsv", sep="\t", index=False)
