@@ -9,17 +9,24 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 from ponderosa.pedigree import PedigreeHierarchy, PedigreeRegistry, Siblings, Relationship, PedigreeCodes, PedigreeGraph, RelationshipPathFinder
 
 FIRST_SECOND_REL_DICT = {
-    'FS': {1: [[1, -1]], 2: [[1, -1]], 'sex': False, 'degree': '1st'},
-    'PO': {1: [[1]], 'sex': False, 'degree': '1st'},
-    'HS': {1: [[1, -1]], 'sex': False, 'degree': '2nd'},
-    'AV': {1: [[1, 1, -1], [1, 1, -1]], 'sex': False, 'degree': '2nd', "parent": "GPAV"},
-    'GP': {1: [[1, 1]], 'sex': False, 'degree': '2nd', "parent": "GPAV"},
-    'MGP': {2: [[1, 1]], 'sex': True, 'degree': '2nd', 'parent': 'GP'},
-    'PGP': {1: [[1, 1]], 'sex': True, 'degree': '2nd', 'parent': 'GP'},
-    'MHS': {2: [[1, -1]], 'sex': True, 'degree': '2nd', 'parent': 'HS'},
-    'PHS': {1: [[1, -1]], 'sex': True, 'degree': '2nd', 'parent': 'HS'},
+    'FS': {1: [[1, -1]], 2: [[1, -1]], 'sex': False, 'degree': '1st', 'path': True},
+    'PO': {1: [[1]], 'sex': False, 'degree': '1st', 'path': True},
+    'HS': {1: [[1, -1]], 'sex': False, 'degree': '2nd', 'path': True},
+    'AV': {1: [[1, 1, -1], [1, 1, -1]], 'sex': False, 'degree': '2nd', "parent": "GPAV", 'path': True},
+    'GP': {1: [[1, 1]], 'sex': False, 'degree': '2nd', "parent": "GPAV", 'path': True},
+    'MGP': {2: [[1, 1]], 'sex': True, 'degree': '2nd', 'parent': 'GP', 'path': True},
+    'PGP': {1: [[1, 1]], 'sex': True, 'degree': '2nd', 'parent': 'GP', 'path': True},
+    'MHS': {2: [[1, -1]], 'sex': True, 'degree': '2nd', 'parent': 'HS', 'path': True},
+    'PHS': {1: [[1, -1]], 'sex': True, 'degree': '2nd', 'parent': 'HS', 'path': True},
     "GPAV": {"sex": False, "degree": "2nd"}
 }
+
+
+def to_child_parent(parent_child_edges):
+    """The tests below list edges as [parent, child] for readability.
+    PedigreeGraph expects what Individuals.retrieve_data(..., output_style="expand")
+    produces: a numpy array of [child, parent] rows."""
+    return np.array(parent_child_edges)[:, [1, 0]]
 
 
 class TestPedigreeHierarchy:
@@ -258,7 +265,7 @@ class TestPedigree:
 
         default_missing_parent = ["0"]
 
-        pedigree = PedigreeGraph(po_list, default_missing_parent, sex_list)
+        pedigree = PedigreeGraph(to_child_parent(po_list), default_missing_parent, sex_list)
 
         assert pedigree.has_mother("A") == False
         assert pedigree.has_mother("B") == False
@@ -311,7 +318,7 @@ class TestRelationshipPathFinder:
         default_missing_parent = ["0"]
 
         path_finder = RelationshipPathFinder.from_edge_list(
-            po_list,
+            to_child_parent(po_list),
             default_missing_parent,
             sex_list
         )
@@ -382,7 +389,7 @@ class TestRelationshipPathFinder:
         default_missing_parent = ["0"]
 
         path_finder = RelationshipPathFinder.from_edge_list(
-            po_list,
+            to_child_parent(po_list),
             default_missing_parent,
             sex_list
         )
@@ -459,8 +466,28 @@ class TestSiblings:
     ])
     def test_basic_classification(self, n_fs: int, n_hs: int, n_unresolved: int):
 
+        # The fixture draws random IBD2 values; fix the seed so a run is reproducible.
+        np.random.seed(0)
+
         true_labels, pairs, labels, ibd_data = self._generate_test_data(n_fs, n_hs, n_unresolved)
         
+        siblings = Siblings(pairs, labels, ibd_data)
+
+        for pair, truth in zip(pairs, true_labels):
+
+            assert self._is_relationship(siblings, *pair, truth)
+
+    @pytest.mark.xfail(strict=True, reason=(
+        "Known issue: with no labelled FS/HS training pairs, Siblings falls back to a "
+        "2-component spherical GaussianMixture. On small samples the HS component can "
+        "widen and absorb FS pairs (seed 5 here: an FS pair with IBD2 ~0.19 is called HS). "
+        "Remove this xfail once the unsupervised fallback is made robust."))
+    def test_unsupervised_fallback_small_sample(self):
+
+        np.random.seed(5)
+
+        true_labels, pairs, labels, ibd_data = self._generate_test_data(0, 0, 5)
+
         siblings = Siblings(pairs, labels, ibd_data)
 
         for pair, truth in zip(pairs, true_labels):
